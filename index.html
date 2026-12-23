@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Schubladen-Konfigurator</title>
 <meta name="description" content="Kostenloser Konfigurator für Schubladen-Organizer aus dem 3D-Drucker: Schubladenmass eingeben, Gegenstände wählen, fertige 3MF herunterladen. Ohne Stützen druckbar, mit Schiebe-Einsätzen.">
-<!-- Alles rechnet im Browser. Ausser den Schriften wird nichts geladen und nichts verschickt. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- Alles rechnet im Browser. Ausser den Schriften und der Preisdatei von skuvert.ch wird nichts geladen und nichts verschickt. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="canonical" href="https://www.skuvert.ch/schubladen/">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
@@ -73,7 +73,7 @@ main{grid-area:m;position:relative;height:100vh;height:100dvh;display:grid;grid-
 input[type=range]{accent-color:#fff;width:100px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:1180px){#undo,#shuffle{padding:0 10px}.brand span{display:none}.brand{padding-right:10px}}
-.acts{display:flex;flex-wrap:wrap;gap:8px}#order{background:none;color:#fff;border:1.5px solid #ffffffb0;font-weight:700;min-height:50px;padding:0 18px}#order:hover:not(:disabled){border-color:#fff;box-shadow:none;background:#ffffff1f}
+@media(min-width:821px){.acts{margin-left:auto}}.acts{display:flex;flex-wrap:wrap;gap:8px}#order{background:none;color:#fff;border:1.5px solid #ffffffb0;font-weight:700;min-height:50px;padding:0 18px}#order:hover:not(:disabled){border-color:#fff;box-shadow:none;background:#ffffff1f}
 /* Einfuehrung */
 #tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;color:var(--ink)}#tour::backdrop{background:none}
 .spot{position:absolute;border-radius:22px;box-shadow:0 0 0 4px #5a97dc,0 0 0 200vmax rgba(20,33,58,.55);transition:all .3s}
@@ -88,7 +88,7 @@ input[type=range]{accent-color:#fff;width:100px}
 <main>
   <div class="nav"><a class="brand" href="https://www.skuvert.ch" target="_blank" rel="noopener" aria-label="Skuvert"><i></i><span>SKUVERT</span></a><div role="tablist" class="tabs"><button role="tab" id="t3d"></button><button role="tab" id="tplan"></button><button role="tab" id="tplates"></button></div><span class="sp"></span><button id="undo"></button><button id="shuffle"></button></div>
   <div id="view"><canvas id="gl" aria-label="3D"></canvas><div id="labels"></div><svg id="plan" hidden></svg><div id="hint" hidden></div><div id="plates" hidden></div><div id="msg" role="status"></div></div>
-  <div class="foot"><div class="stat"><strong id="nParts"></strong><span id="lParts"></span></div><div class="stat"><strong id="nPlates"></strong><span id="lPlates"></span></div><div class="stat"><strong id="nGram"></strong><span id="lGram"></span></div>
+  <div class="foot"><div class="stat"><strong id="nParts"></strong><span id="lParts"></span></div><div class="stat"><strong id="nPlates"></strong><span id="lPlates"></span></div><div class="stat"><strong id="nGram"></strong><span id="lGram"></span></div><div class="stat"><strong id="nTime"></strong><span id="lTime"></span></div><div class="stat" id="sPrice" hidden><strong id="nPrice"></strong><span id="lPrice"></span></div>
     <label class="ck" id="slideBox"><span id="lSlide"></span><input type="range" id="slide" min="0" max="1" step="0.01" value="0"></label>
     <label class="ck"><input type="checkbox" id="showStuff" checked><span id="lStuff"></span></label><span class="sp"></span><span class="acts"><button id="order" hidden></button><button id="save"></button></span></div>
 </main>
@@ -101,6 +101,7 @@ input[type=range]{accent-color:#fff;width:100px}
   <p class="legal"><span id="lLegal"></span><br><a href="https://www.skuvert.ch/impressum.html">Impressum</a> · <a href="https://www.skuvert.ch/datenschutz.html">Datenschutz</a></p>
 </aside>
 <dialog id="tour" aria-labelledby="tourT"></dialog>
+<script src="../generator-preis.js"></script>
 <script id="core">
 // ===== Kern: Geometrie, Anordnung, 3MF. Kein DOM, laeuft auch in Node (test.mjs). Masse in mm. =====
 const FLOOR = 1.2, RIB = 0.8, LEDGE = 2.5, EDGE = 3;   // Bodenstaerke, Rippen, Auflage fuer Schieber, Abstand zum Bettrand
@@ -720,7 +721,7 @@ const PRESETS = [
   ['Schreibtisch', 'Desk', 'tablet stifte postit meter schluessel klammern sd gummi'], ['Büro', 'Office', 'stifte boss schere klebeband postit a7 bostitch bostk klammern usb'],
   ['Technik', 'Tech', 'kabel powerbank buds handy usb usbc sd aa netzteil'], ['Werkstatt', 'Workshop', 'schrauber meter rollmeter inbus cutter schrauben messer lampe'], ['Nachttisch', 'Bedside', 'uhr brille handy nastuch lippen schmuck medis buds'],
 ];
-let S = { ...DEFAULTS, lang: (navigator.language || 'de').startsWith('de') ? 'de' : 'en', rest: true, nid: 1 }, B = null, P = [], sel = null, view = '3d', grp = 'all', slideT = 0, hist = [], dirty = true;
+let EST = { g: 0, h: 0 }, S = { ...DEFAULTS, lang: (navigator.language || 'de').startsWith('de') ? 'de' : 'en', rest: true, nid: 1 }, B = null, P = [], sel = null, view = '3d', grp = 'all', slideT = 0, hist = [], dirty = true;
 const t = (de, en) => S.lang === 'de' ? de : en;
 const nm = it => it.name || t(it.de, it.en), r0 = x => Math.round(x);
 const add = id => { const c = CAT[id]; S.items.push({ ...c, id: 'i' + S.nid++ }); return S.items.at(-1); };
@@ -747,6 +748,9 @@ function redraw() {
   P = plates(list, S); P.forEach((p, i) => p.name = `${i + 1} ${p.tray ? t('Schieber', 'Trays') : t('Behälter', 'Bins')}`);
   const g = list.reduce((s, p) => s + volume(p.mesh) * (fixed(B.map.get(p.id).it) || (p.tray && p.spots) ? .45 : 1), 0) / 1000 * 1.24;
   $('nParts').textContent = list.length; $('nPlates').textContent = P.length; $('nGram').textContent = r0(g / 5) * 5 + ' g';
+  EST = { g, h: g * 150 / 3600 };   // 150 s pro Gramm, gemessen mit Bambu Studio an drei Schubladen (135 bis 159, X2D)
+  $('nTime').textContent = EST.h < 1 ? '< 1 h' : r0(EST.h) + ' h';
+  if (ORDER && window.skvPreis) { $('sPrice').hidden = !g; $('nPrice').textContent = skvPreis.spanne(skvPreis.gesamt(EST)); }
   $('slideBox').hidden = !B.parts.some(p => p.tray);
   try { localStorage.setItem(KEY, JSON.stringify({ ...S, tree: clone(S.tree) })); } catch { }
   upload(); panel(); drawView();
@@ -772,7 +776,7 @@ function panel() {
   for (const [id, a, b] of [['title1', 'Schubladen-', 'Drawer organizer '], ['title2', 'Konfigurator', 'builder'], ['hDrawer', 'Schublade innen (cm)', 'Drawer, inside (cm)'], ['hItems', 'Was kommt hinein?', 'What goes in?'], ['hAdd', 'Hinzufügen', 'Add items'], ['hSet', 'Einstellungen', 'Settings'],
     ['t3d', '3D', '3D'], ['tplan', 'Anordnen', 'Arrange'], ['tplates', 'Druckplatten', 'Print plates'], ['undo', 'Rückgängig', 'Undo'], ['shuffle', 'Neu mischen', 'Shuffle'], ['help', 'Anleitung', 'Guide'], ['order', 'Drucken lassen', 'Have it printed'],
     ['hint', 'Behälter aufeinander ziehen: Plätze tauschen. Kante ziehen: Grösse ändern.', 'Drag a bin onto another to swap them. Drag an edge to resize.'], ['lParts', 'Teile', 'parts'], ['lPlates', 'Platten', 'plates'], ['lGram', 'PLA, ca.', 'PLA, approx.'],
-    ['lSlide', 'Schieber', 'Trays'], ['lStuff', 'Inhalt zeigen', 'Show contents'], ['save', '3MF herunterladen', 'Download 3MF'], ['lLegal', ORDER ? 'Deine Eingaben bleiben in deinem Browser, bis du eine Anfrage abschickst.' : 'Deine Eingaben bleiben in deinem Browser.', ORDER ? 'Your entries stay in your browser until you send a request.' : 'Your entries stay in your browser.']]) $(id).textContent = t(a, b);
+    ['lTime', 'Druckzeit ca.', 'print time, approx.'], ['lPrice', 'Richtpreis CHF', 'estimate, CHF'], ['lSlide', 'Schieber', 'Trays'], ['lStuff', 'Inhalt zeigen', 'Show contents'], ['save', '3MF herunterladen', 'Download 3MF'], ['lLegal', ORDER ? 'Deine Eingaben bleiben in deinem Browser, bis du eine Anfrage abschickst.' : 'Deine Eingaben bleiben in deinem Browser.', ORDER ? 'Your entries stay in your browser until you send a request.' : 'Your entries stay in your browser.']]) $(id).textContent = t(a, b);
   $('lang').textContent = t('EN', 'DE'); $('lang').ariaLabel = t('Switch to English', 'Auf Deutsch wechseln'); $('find').placeholder = t('Suchen, z. B. Schere', 'Search, e.g. scissors'); $('find').ariaLabel = $('hAdd').textContent;
   $('undo').disabled = !hist.length;
   $('dims').innerHTML = num('W', t('Breite', 'Width'), S.W / 10, 'min="8" max="150" step="0.1"') + num('D', t('Tiefe', 'Depth'), S.D / 10, 'min="8" max="100" step="0.1"') + num('H', t('Höhe', 'Height'), S.H / 10, 'min="2.5" max="40" step="0.1"');
@@ -861,7 +865,7 @@ $('order').onclick = async () => {
     const cm = [S.W, S.D, S.H].map(v => v / 10).join(' × '), blob = await to3mf(P, S, nameOf, document.title);
     const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
     sessionStorage.setItem('skv-generator', JSON.stringify({
-      name: `Schubladen-Organizer ${cm} cm`, file: `schublade-${r0(S.W)}x${r0(S.D)}x${r0(S.H)}.3mf`, data,
+      name: `Schubladen-Organizer ${cm} cm`, file: `schublade-${r0(S.W)}x${r0(S.D)}x${r0(S.H)}.3mf`, data, ...EST,
       description: `Einteilung aus dem Schubladen-Konfigurator, Schublade innen ${cm} cm.\n${$('nParts').textContent} Teile, ca. ${$('nGram').textContent} PLA.\nInhalt: ${S.items.filter(i => !S.out.includes(i.id)).map(i => `${i.n} × ${i.name || i.de}`).join(', ')}`,
     }));
     location.href = '../#anfrage';
