@@ -362,6 +362,32 @@ function solid(x0, y0, x1, y1, z0, z1, r) {
   return m.done();
 }
 
+// ---------- Steckverbindung fuer geteilte Behaelter ----------
+// Schwalbenschwanz innen an der Wand: je eine halbe Leiste pro Teil, darueber von oben ein C-foermiger Verbinder.
+// u = Abstand zur Trennstelle, v = Abstand zur Wand. CLIP = zusaetzliche Breite, damit der Inhalt daneben Platz hat
+const TAIL = { w0: 3, w1: 5, v: 2.4 }, CLIP = 5, SLIT = .1;
+const join = (a, b) => ({ ...a, v: a.v.concat(b.v), f: a.f.concat(b.f.map(i => i + a.v.length / 3)) });
+// Leisten eines Teils; als eigene geschlossene Koerper, die in Wand und Boden stecken (der Slicer vereint sie)
+function tails(mesh, { l, b, h, wall, rib, cut, solid }) {   // solid: alle offenen Seiten, dort gibt es keine Wand
+  const s = wall / 2, k = (TAIL.w1 - TAIL.w0) / TAIL.v, prof = [[0, -s], [TAIL.w0 - k * s, -s], [TAIL.w1, TAIL.v], [0, TAIL.v]];
+  const X = l / 2 - rib - wall, Y = b / 2 - wall, sg = { r: 1, l: -1, t: 1, b: -1 };
+  for (const c of 'rltb') for (const w of c === 'r' || c === 'l' ? 'bt' : 'lr') if (cut[c] && !solid[w]) {
+    const lr = c === 'r' || c === 'l', at = lr ? ([u, v]) => [sg[c] * (l / 2 - u), sg[w] * (Y - v)] : ([u, v]) => [sg[w] * (X - v), sg[c] * (b / 2 - u)];
+    let q = prof.map(at); if ((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]) < 0) q.reverse();
+    const m = new Mesh(), mid = [0, 1].map(i => q.reduce((a, p) => a + p[i], 0) / 4), R = (z, f) => m.ring(q.map(p => [mid[0] + (p[0] - mid[0]) * f, mid[1] + (p[1] - mid[1]) * f, z]));
+    const a = R(0, 1); m.cap(a, false); m.cap(m.loft(m.loft(a, R(h - 1, 1)), R(h, .82)), true);     // oben verjuengt zum Einfaedeln
+    mesh = join(mesh, m.done());
+  }
+  return mesh;
+}
+function clipMesh(h, tol, flip) {
+  const c = tol + SLIT, k = (TAIL.w1 - TAIL.w0) / TAIL.v, v0 = .3, v1 = TAIL.v + tol, V = v1 + 1.2, a = TAIL.w0 + k * v0 + c, t = TAIL.w0 + k * v1 + c, o = t + 1.4, m = new Mesh(), my = (v0 + V) / 2, g = flip ? -1 : 1;
+  const q = [[-o, v0], [-a, v0], [-t, v1], [t, v1], [a, v0], [o, v0], [o, V], [-o, V]].map(([x, y]) => [g * x, g * (y - my)]);
+  const lo = m.ring(q.map(p => [...p, 0])), hi = m.loft(lo, m.ring(q.map(p => [...p, h])));
+  for (const [A, B, C, D] of [[0, 1, 2, 7], [7, 2, 3, 6], [6, 3, 4, 5]]) { m.tri(hi.i + A, hi.i + B, hi.i + C); m.tri(hi.i + A, hi.i + C, hi.i + D); m.tri(lo.i + A, lo.i + C, lo.i + B); m.tri(lo.i + A, lo.i + D, lo.i + C); }
+  return { ...m.done(), pockets: [], dims: [2 * o, V - v0, h], off: my };
+}
+
 // ---------- Platzbedarf ----------
 const loose = it => it.kind === 'loose', fixed = it => it.kind === 'hole' || it.kind === 'slot';
 const clr = (it, S) => it.tight ? 2 * S.tol : .6;                       // Spiel im Steckfach, total
@@ -402,8 +428,9 @@ function need(it, S, bed, slide) {
     return best;
   }
   const c = cells(it, S), l = c.l + ov + rb + (slide ? 2 : 0), b = c.b + ov + (slide ? 2 * LEDGE : 0);
-  if (c.nx * c.ny > 1 && !fits(l, b, bed)) return { ...c, l: c.nx * (c.cw + ov + rb), b: c.ny * (c.cd + ov), split: 1 };
-  return { ...c, l, b };
+  const plus = (l, b) => { const [qx, qy] = tiles(l, b, bed); return [l + (qy > 1 ? CLIP : 0), b + (qx > 1 ? CLIP : 0)]; };   // Platz fuer Verbinder
+  if (c.nx * c.ny > 1 && !fits(l, b, bed)) { const [x, y] = plus(c.cw + ov + rb, c.cd + ov); return { ...c, l: c.nx * x, b: c.ny * y, split: 1 }; }
+  const [x, y] = slide ? [l, b] : plus(l, b); return { ...c, l: x, b: y };
 }
 const itemH = (it, S) => fixed(it) ? it.h : cells(it, S).h;
 const trayH = it => it.kind === 'loose' ? 22 : FLOOR + it.dep + 1;
@@ -571,8 +598,17 @@ function build(S) {
       for (let i = 0; i < qx; i++) for (let j = 0; j < qy; j++) {
         const cut = qx * qy > 1 ? { l: i > 0, r: i < qx - 1, b: j > 0, t: j < qy - 1 } : {}, g = .1;
         const x0 = -l / 2 + i * l / qx + (i ? g : 0), x1 = -l / 2 + (i + 1) * l / qx - (i < qx - 1 ? g : 0), y0 = -b / 2 + j * b / qy + (j ? g : 0), y1 = -b / 2 + (j + 1) * b / qy - (j < qy - 1 ? g : 0);
-        const p = add({ l: x1 - x0, b: y1 - y0, h, nx, ny, ledge: led, cut }, sx + (x0 + x1) / 2, sy + (y0 + y1) / 2, 0, { piece: qx * qy > 1 ? [i * qy + j + 1, qx * qy] : null });
+        const p = add({ l: x1 - x0, b: y1 - y0, h, nx, ny, ledge: led, cut }, sx + (x0 + x1) / 2, sy + (y0 + y1) / 2, 0, { cut, piece: qx * qy > 1 ? [i * qy + j + 1, qx * qy] : null });
         if (qx * qy === 1) p.mesh.pockets.forEach((q, k) => fill(it, q, sx, sy, 0, Math.max(k, si)));
+      }
+      // Verbinder an den Aussenwaenden. Nicht unter Schiebern (die brauchen die Wand) und nur, wenn neben dem Inhalt Platz ist
+      if (qx * qy > 1 && !led) {
+        const room = (have, want) => loose(it) || have >= want + CLIP - .01, okX = room(b - 2 * S.wall, lf.n.cd), okY = room(l - 2 * S.wall - 2 * rib, lf.n.cw), mine = parts.slice(-qx * qy);
+        const hc = h - FLOOR - fil - .2, X = l / 2 - rib - S.wall, Y = b / 2 - S.wall, turnNo = { b: 0, r: 1, t: 2, l: 3 };
+        for (const p of mine) p.mesh = tails(p.mesh, { l: p.mesh.dims[0], b: p.mesh.dims[1], h, wall: S.wall, rib, cut: { l: okX && p.cut.l, r: okX && p.cut.r, b: okY && p.cut.b, t: okY && p.cut.t }, solid: p.cut });
+        const clip = (x, y, w) => { const a = turnNo[w] + (r.rot ? 1 : 0), mesh = clipMesh(hc, S.tol, a % 4 > 1), d = mesh.off, [tx, ty] = turn(r.rot, x + (w === 'l' ? d : w === 'r' ? -d : 0), y + (w === 'b' ? d : w === 't' ? -d : 0)); parts.push({ id, mesh, rot: !!(a & 1), x: cx + tx, y: cy + ty, z: h - hc, clip: 1 }); };
+        if (okX) for (let i = 1; i < qx; i++) for (const w of 'bt') clip(sx - l / 2 + i * l / qx, sy + (w === 'b' ? -Y : Y), w);
+        if (okY) for (let j = 1; j < qy; j++) for (const w of 'lr') clip(sx + (w === 'l' ? -X : X), sy - b / 2 + j * b / qy, w);
       }
       if (qx * qy > 1) fill(it, { x0: -l / 2, x1: l / 2, y0: -b / 2, y1: b / 2, z: FLOOR }, sx, sy, 0, si);
     });
@@ -678,7 +714,7 @@ let S = { ...DEFAULTS, lang: (navigator.language || 'de').startsWith('de') ? 'de
 const t = (de, en) => S.lang === 'de' ? de : en;
 const nm = it => it.name || t(it.de, it.en), r0 = x => Math.round(x);
 const add = id => { const c = CAT[id]; S.items.push({ ...c, id: 'i' + S.nid++ }); return S.items.at(-1); };
-const nameOf = p => p.tray ? (p.tray.map(i => nm(S.items.find(x => x.id === i))).join(' + ') || t('Kleinkram', 'Odds and ends')) + ' (' + t('Schieber', 'tray') + ')' : (B.map.get(p.id).it.fill ? t('Freies Fach', 'Spare bin') : nm(B.map.get(p.id).it)) + (p.piece ? ` ${t('Teil', 'part')} ${p.piece[0]}/${p.piece[1]}` : '');
+const nameOf = p => p.clip ? t('Verbinder ', 'Connector ') + nm(B.map.get(p.id).it) : p.tray ? (p.tray.map(i => nm(S.items.find(x => x.id === i))).join(' + ') || t('Kleinkram', 'Odds and ends')) + ' (' + t('Schieber', 'tray') + ')' : (B.map.get(p.id).it.fill ? t('Freies Fach', 'Spare bin') : nm(B.map.get(p.id).it)) + (p.piece ? ` ${t('Teil', 'part')} ${p.piece[0]}/${p.piece[1]}` : '');
 
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.items) S = { ...S, ...o }; } catch { }
 if (!S.items.length && !S.tree) PRESETS[0][2].split(' ').forEach(add);
@@ -744,7 +780,7 @@ function panel() {
     + `<div class="mt">${sel1('eq', t('Höhe der Behälter', 'Bin height'), S.eq ? 1 : 0, [[0, t('Passend zum Inhalt (spart Filament)', 'Matched to contents (saves filament)')], [1, t('Alle gleich hoch', 'All the same')]])}</div>`
     + chk('auto', t('Kleines automatisch auf Schieber legen', 'Put small items on sliding trays'), S.auto) + chk('ribs', t('Gerippte Enden', 'Ribbed ends'), S.ribs) + chk('rest', t('Freie Restfächer mitdrucken', 'Print spare bins'), S.rest)
     + `<div class="g2 mt"><label for="cBin">${t('Farbe Behälter', 'Bin colour')}<input type="color" id="cBin" value="${S.cBin}"></label><label for="cTray">${t('Farbe Schieber', 'Tray colour')}<input type="color" id="cTray" value="${S.cTray}"></label></div>`
-    + `<p class="mute">${t('Alle Teile sind ohne Stützen druckbar: Überhänge haben 45°-Fasen. Zu grosse Behälter werden geteilt und stossen in der Schublade aneinander.', 'Everything prints without supports: overhangs are chamfered at 45°. Oversized bins are split and butt together in the drawer.')}</p>`;
+    + `<p class="mute">${t('Alle Teile sind ohne Stützen druckbar: Überhänge haben 45°-Fasen. Zu grosse Behälter werden geteilt. Du schiebst die Verbinder von oben auf die Leisten an der Trennstelle, ohne Kleber.', 'Everything prints without supports: overhangs are chamfered at 45°. Oversized bins are split. Slide the connectors onto the ribs at the joint from above, no glue needed.')}</p>`;
   catalog(); status();
   if (focus && $(focus) && document.activeElement !== $(focus)) $(focus).focus({ preventScroll: true });
 }
@@ -893,7 +929,7 @@ function upload() {
   // Schublade: Innenflaechen sind einseitig, dadurch schaut man durch die vordere Wand
   put({ v: [0, 0, 0, W, 0, 0, W, D, 0, 0, D, 0, 0, 0, H, W, 0, H, W, D, H, 0, D, H], f: [0, 1, 2, 0, 2, 3, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0] }, '#8a6a43', { z: -.3 });
   for (const a of [[-12, -12, W + 12, -.6], [-12, D + .6, W + 12, D + 12], [-12, -.6, -.6, D + .6], [W + .6, -.6, W + 12, D + .6]]) put(solid(...a, H - 5, H, .1), wood);
-  for (const p of B.parts) if (S.rest || p.tray || !B.map.get(p.id).it.fill) put(p.mesh, p.tray ? S.cTray : S.cBin, { rot: p.rot, x: p.x, y: p.y, z: p.z, slide: p.slide, id: p.id });
+  for (const p of B.parts) if (S.rest || p.tray || !B.map.get(p.id).it.fill) put(p.mesh, p.tray || p.clip ? S.cTray : S.cBin, { rot: p.rot, x: p.x, y: p.y, z: p.z, slide: p.slide, id: p.id });
   const tone = ['#8f9aa3', '#5d6b78', '#b9c0c4', '#48525c', '#a3aeb0'];
   for (const p of B.stuff) put(p.mesh, tone[(+p.id.slice(1) || 0) % 5], { rot: p.rot, x: p.x, y: p.y, z: p.z + .05, slide: p.slide, stuff: 1 });
   dirty = true;

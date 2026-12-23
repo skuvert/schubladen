@@ -37,6 +37,28 @@ const [part, of] = (process.env.PART || '0/1').split('/').map(Number);   // z. B
   for (const printer of ['a1', 'p1s', 'x2d']) { const S = { ...C.DEFAULTS, printer, items: [{ ...C.CAT.meter, id: 'i1' }] }; Object.assign(S, C.layout(S)); const b = C.build(S), n = b.parts.filter(p => p.id === 'i1' && !p.tray);
     assert.equal(n.length, 1, printer + ': Zollstock geteilt'); const q = n[0].mesh.pockets[0]; assert.ok(q.x1 - q.x0 >= 254 && q.y1 - q.y0 >= 44); assert.ok(C.plates(b.parts, S).some(p => p.items.some(i => i.p === n[0]))); }
 }
+{ // Geteiltes Tablet-Fach: zwei Verbinder, die spielfrei genug sitzen, nichts durchdringen und den Inhalt nicht berühren
+  const inside = (m, x, y, z) => { // Punkt im Körper? Strahl nach oben, Umläufe zählen
+    let w = 0; for (let i = 0; i < m.f.length; i += 3) { const [a, b, c] = [0, 1, 2].map(k => m.v.slice(m.f[i + k] * 3, m.f[i + k] * 3 + 3)), d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(d) < 1e-9) continue;
+      const u = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / d, v = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / d; if (u >= 0 && v >= 0 && u + v <= 1 && a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]) > z) w += Math.sign(d); } return w > 0; };
+  for (const [printer, W, D] of [['a1', 400, 300], ['mini', 400, 300], ['mini', 300, 420]]) {
+    const S = { ...C.DEFAULTS, printer, W, D, items: [{ ...C.CAT.tablet, id: 'i1' }] }; Object.assign(S, C.layout(S)); const b = C.build(S), clips = b.parts.filter(p => p.clip && p.id === 'i1'), bins = b.parts.filter(p => p.piece && p.id === 'i1');
+    assert.ok(clips.length >= 2, printer + ': Verbinder fehlen'); const item = b.stuff.find(s => s.id === 'i1');
+    const has = (p, x, y, z) => { const dx = x - p.x, dy = y - p.y; return p.rot ? inside(p.mesh, dy, -dx, z - p.z) : inside(p.mesh, dx, dy, z - p.z); };
+    for (const c of clips) {
+      const [l, w] = c.rot ? [c.mesh.dims[1], c.mesh.dims[0]] : c.mesh.dims, z = c.z + 3; let solid = 0;
+      for (let x = -l / 2 - 1; x <= l / 2 + 1; x += .1) for (let y = -w / 2 - 1; y <= w / 2 + 1; y += .1) {
+        const inClip = has(c, c.x + x + .013, c.y + y + .017, z); solid += inClip;
+        if (inClip) { assert.ok(!bins.some(q => has(q, c.x + x + .013, c.y + y + .017, z)), printer + ': Verbinder steckt im Behälter'); assert.ok(!has(item, c.x + x + .013, c.y + y + .017, item.z + 5), printer + ': Verbinder berührt das Tablet'); }
+      }
+      assert.ok(solid > 1500, printer + ': Verbinder leer');
+      // zieht man die Teile auseinander, müssen sie nach höchstens 0,5 mm am Verbinder anstehen
+      const along = l > w ? [1, 0] : [0, 1], q = bins.map(q => ({ ...q, s: Math.sign((q.x - c.x) * along[0] + (q.y - c.y) * along[1]) })).filter(q => Math.hypot(q.x - c.x, q.y - c.y) < 260);
+      let hold = false; for (const p of q) for (let x = -l / 2; x <= l / 2 && !hold; x += .1) for (let y = -w / 2; y <= w / 2; y += .1) if (has(c, c.x + x, c.y + y, z) && has(p, c.x + x - along[0] * p.s * .5, c.y + y - along[1] * p.s * .5, z)) { hold = true; break; }
+      assert.ok(hold, printer + ': Verbinder hält nicht');
+    }
+  }
+}
 let runs = 0, worst = 0;
 for (let t = part; t < 180; t += of) {
   const rnd = C.rng(t + 100);
@@ -52,7 +74,7 @@ for (let t = part; t < 180; t += of) {
   const pl = C.plates(b.parts, S), bed = C.bedOf(S), n = pl.reduce((s, p) => s + p.items.length, 0);
   if (n !== b.parts.length) { const on = new Set(pl.flatMap(p => p.items.map(q => q.p))), m = b.parts.find(p => !on.has(p)); assert.fail(`${tag}: ${m.id} ${m.tray || ''} ${m.mesh.dims} fehlt auf den Platten, Bett ${bed.w}×${bed.d}`); }
   // Toleranz: zwischen Nachbarn und zum Schubladenrand bleibt überall mindestens tol pro Seite frei
-  for (const p of b.parts) if (!p.tray && !p.piece) { const [l, w] = p.rot ? [p.mesh.dims[1], p.mesh.dims[0]] : p.mesh.dims, r = b.rects.get(p.id); assert.ok(p.x - l / 2 >= r.x + S.tol - .001 && p.x + l / 2 <= r.x + r.w - S.tol + .001 && p.y - w / 2 >= r.y + S.tol - .001 && p.y + w / 2 <= r.y + r.h - S.tol + .001, tag + ': Toleranz fehlt'); }
+  for (const p of b.parts) if (!p.tray && !p.piece && !p.clip) { const [l, w] = p.rot ? [p.mesh.dims[1], p.mesh.dims[0]] : p.mesh.dims, r = b.rects.get(p.id); assert.ok(p.x - l / 2 >= r.x + S.tol - .001 && p.x + l / 2 <= r.x + r.w - S.tol + .001 && p.y - w / 2 >= r.y + S.tol - .001 && p.y + w / 2 <= r.y + r.h - S.tol + .001, tag + ': Toleranz fehlt'); }
   for (const p of pl) p.items.forEach((q, i) => { assert.ok(q.x - q.a / 2 >= bed.x0 - .02 && q.x + q.a / 2 <= bed.x0 + bed.w + .02 && q.y + q.b / 2 <= bed.y0 + bed.d + .02, tag + ': neben dem Bett'); for (const o of p.items.slice(i + 1)) assert.ok(Math.abs(q.x - o.x) >= (q.a + o.a) / 2 - .02 || Math.abs(q.y - o.y) >= (q.b + o.b) / 2 - .02, tag + ': Teile überlappen'); });
   runs += b.parts.length;
 }
