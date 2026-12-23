@@ -19,8 +19,8 @@
 html,body{height:100%}
 body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:410px minmax(0,1fr);grid-template-areas:"a m";overflow:hidden}
 aside{grid-area:a;overflow-y:auto;height:100vh;height:100dvh;padding:26px 22px 48px;scrollbar-width:thin;scrollbar-color:var(--soft) transparent}
-header{display:flex;align-items:flex-start;gap:12px}
-h1{font:800 31px/1.06 var(--display);letter-spacing:-.03em;margin:0;flex:1}
+header{display:flex;align-items:flex-start;gap:8px}header button{padding:0 13px;font-size:15px}
+h1{font:800 28px/1.08 var(--display);letter-spacing:-.03em;margin:0;flex:1}
 h1 em{font-style:normal;background:linear-gradient(120deg,#1e4c8a,#2e68ae 45%,#4a87cf);-webkit-background-clip:text;background-clip:text;color:transparent}
 h2{font:700 18px/1.2 var(--display);letter-spacing:-.015em;margin:30px 0 12px}
 button,select,input{font:inherit;color:inherit}
@@ -55,10 +55,11 @@ main{grid-area:m;position:relative;height:100vh;height:100dvh;display:grid;grid-
 .nav button{border:0;background:none;color:var(--mute);font-size:15px;padding:0 14px}.nav button:hover:not(:disabled){background:#2e68ae14;color:var(--ink);box-shadow:none;transform:none}
 .nav [aria-selected=true]{background:var(--tint);color:var(--deep);font-weight:600}
 .tabs{display:flex;gap:2px}.sp{flex:1}
-#view{position:relative;overflow:hidden}#view>*{position:absolute;inset:0;width:100%;height:100%}
+#view{position:relative;overflow:hidden}#view>:where(*){position:absolute;inset:0;width:100%;height:100%}
 #gl{touch-action:none;cursor:grab}#labels{pointer-events:none;overflow:hidden}
 #labels span{position:absolute;transform:translate(-50%,-50%);font-size:13px;line-height:1.2;font-weight:600;background:#fffffff0;color:var(--ink);border-radius:var(--pill);padding:4px 11px;white-space:nowrap;box-shadow:0 2px 8px rgba(20,33,58,.22)}
-#plan{padding:12px 18px 44px;touch-action:none}#plan text{pointer-events:none;font-size:11px}#plan .lf{cursor:grab}
+#plan{padding:12px 18px 88px;touch-action:none}#plan .drag{cursor:grabbing;opacity:.8}#plan .goal>rect:first-child{stroke:#14213a;stroke-width:3}
+#hint{inset:auto 0 40px;width:fit-content;height:auto;max-width:calc(100% - 28px);margin:auto;background:#fffffff0;border-radius:20px;padding:8px 16px;font-size:14px;line-height:1.35;text-align:center;box-shadow:var(--sh);pointer-events:none}#plan text{pointer-events:none;font-size:11px}#plan .lf{cursor:grab}
 #plates{overflow:auto;display:flex;flex-wrap:wrap;gap:22px;padding:18px 18px 56px;align-content:flex-start}
 #plates figure{margin:0;width:min(270px,100%);background:#fff;border-radius:24px;padding:14px;box-shadow:var(--sh)}#plates svg{width:100%;display:block}#plates figcaption{font:700 15px var(--display);margin:0 2px 10px}
 #msg{position:absolute;left:18px;right:18px;top:12px;bottom:auto;height:auto;width:auto;background:#fff;color:#7a2b12;border:1px solid #f0c9b5;border-radius:18px;padding:12px 16px;font-size:15px;z-index:3;max-width:640px;box-shadow:var(--sh)}
@@ -68,30 +69,38 @@ main{grid-area:m;position:relative;height:100vh;height:100dvh;display:grid;grid-
 .foot::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:34px;background:linear-gradient(90deg,#1e4c8a,#2a61a5);pointer-events:none;-webkit-mask:var(--w) 0 0/100% 100% no-repeat;mask:var(--w) 0 0/100% 100% no-repeat;--w:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 120' preserveAspectRatio='none'><path d='M0 64C240 124 480 4 720 64S1200 4 1440 64V120H0Z'/></svg>")}
 .foot .ck{color:inherit}.foot input[type=checkbox]{accent-color:#fff}
 .stat{font-size:14px;color:#dbe8f7;line-height:1.15}.stat strong{display:block;color:#fff;font:800 23px/1.1 var(--display);font-variant-numeric:tabular-nums}
-#save{background:#fff;color:var(--deep);border:0;font-weight:700;min-height:50px;padding:0 26px;box-shadow:0 12px 28px -12px #0b1f3d}
-input[type=range]{accent-color:#fff;width:130px}
+#save{background:#fff;color:var(--deep);border:0;font-weight:700;min-height:50px;padding:0 20px;box-shadow:0 12px 28px -12px #0b1f3d}
+input[type=range]{accent-color:#fff;width:100px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:1180px){#undo,#shuffle{padding:0 10px}.brand span{display:none}.brand{padding-right:10px}}
+.acts{display:flex;flex-wrap:wrap;gap:8px}#order{background:none;color:#fff;border:1.5px solid #ffffffb0;font-weight:700;min-height:50px;padding:0 18px}#order:hover:not(:disabled){border-color:#fff;box-shadow:none;background:#ffffff1f}
+/* Einfuehrung */
+#tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;color:var(--ink)}#tour::backdrop{background:none}
+.spot{position:absolute;border-radius:22px;box-shadow:0 0 0 4px #5a97dc,0 0 0 200vmax rgba(20,33,58,.55);transition:all .3s}
+.card{position:absolute;width:min(372px,calc(100% - 24px));background:#fff;border-radius:24px;padding:20px 22px;box-shadow:0 30px 80px -20px rgba(20,33,58,.6)}
+.card h2{margin:4px 0 8px;font-size:21px}.card p{margin:0}.card small{color:var(--sage-deep);font-size:14px;font-weight:600}.card .row{padding:0;margin-top:18px;gap:8px}
+.card .go{background:var(--grad);color:#fff;border-color:transparent;font-weight:600}.demo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;font-size:14px;line-height:1.3}.demo svg{display:block;width:100%;margin-bottom:6px}
 @media(max-width:820px){body{display:block;overflow:auto;height:auto}html{height:auto}aside{height:auto;overflow:visible;padding:26px 16px 48px}main{height:84vh;height:84svh}
- .nav{margin:10px 10px 0;padding:6px 8px;justify-content:center}.nav button{padding:0 11px}.nav .sp{display:none}.brand{border:0;padding:0 2px 0 6px;margin:0}.foot{padding:10px 16px 16px;gap:6px 14px}#view{min-height:260px}}
+ .nav{margin:10px 10px 0;padding:6px 8px;justify-content:center}.nav button{padding:0 11px}.nav .sp{display:none}.brand{border:0;padding:0 2px 0 6px;margin:0}.foot{padding:10px 16px 16px;gap:6px 14px}#view{min-height:260px}#hint{font-size:13px;padding:6px 12px;bottom:26px}.acts{flex-wrap:nowrap}.acts button{font-size:15px;padding:0 14px!important;white-space:nowrap}}
 </style>
 </head>
 <body>
 <main>
   <div class="nav"><a class="brand" href="https://www.skuvert.ch" target="_blank" rel="noopener" aria-label="Skuvert"><i></i><span>SKUVERT</span></a><div role="tablist" class="tabs"><button role="tab" id="t3d"></button><button role="tab" id="tplan"></button><button role="tab" id="tplates"></button></div><span class="sp"></span><button id="undo"></button><button id="shuffle"></button></div>
-  <div id="view"><canvas id="gl" aria-label="3D"></canvas><div id="labels"></div><svg id="plan" hidden></svg><div id="plates" hidden></div><div id="msg" role="status"></div></div>
+  <div id="view"><canvas id="gl" aria-label="3D"></canvas><div id="labels"></div><svg id="plan" hidden></svg><div id="hint" hidden></div><div id="plates" hidden></div><div id="msg" role="status"></div></div>
   <div class="foot"><div class="stat"><strong id="nParts"></strong><span id="lParts"></span></div><div class="stat"><strong id="nPlates"></strong><span id="lPlates"></span></div><div class="stat"><strong id="nGram"></strong><span id="lGram"></span></div>
     <label class="ck" id="slideBox"><span id="lSlide"></span><input type="range" id="slide" min="0" max="1" step="0.01" value="0"></label>
-    <label class="ck"><input type="checkbox" id="showStuff" checked><span id="lStuff"></span></label><span class="sp"></span><button id="save"></button></div>
+    <label class="ck"><input type="checkbox" id="showStuff" checked><span id="lStuff"></span></label><span class="sp"></span><span class="acts"><button id="order" hidden></button><button id="save"></button></span></div>
 </main>
 <aside>
-  <header><h1><span id="title1"></span><em id="title2"></em></h1><button id="lang"></button></header>
+  <header><h1><span id="title1"></span><em id="title2"></em></h1><button id="help"></button><button id="lang"></button></header>
   <h2 id="hDrawer"></h2><div class="g3" id="dims"></div><div class="mt" id="printer"></div>
   <h2 id="hItems"></h2><div class="wrap" id="presets"></div><ul id="list"></ul>
   <h2 id="hAdd"></h2><input id="find" type="search"><div class="wrap mt" id="groups"></div><div id="cat"></div>
   <details id="set"><summary id="hSet"></summary><div id="settings" class="mt"></div></details>
   <p class="legal"><span id="lLegal"></span><br><a href="https://www.skuvert.ch/impressum.html">Impressum</a> · <a href="https://www.skuvert.ch/datenschutz.html">Datenschutz</a></p>
 </aside>
+<dialog id="tour" aria-labelledby="tourT"></dialog>
 <script id="core">
 // ===== Kern: Geometrie, Anordnung, 3MF. Kein DOM, laeuft auch in Node (test.mjs). Masse in mm. =====
 const FLOOR = 1.2, RIB = 0.8, LEDGE = 2.5, EDGE = 3;   // Bodenstaerke, Rippen, Auflage fuer Schieber, Abstand zum Bettrand
@@ -704,6 +713,7 @@ const DEFAULTS = { W: 400, D: 300, H: 100, printer: 'a1', bedW: 220, bedD: 220, 
 <script>
 {
 const $ = i => document.getElementById(i), KEY = 'schubladen-konfigurator';
+const ORDER = new URLSearchParams(location.search).has('anfrage');   // von skuvert.ch her: Knopf «Drucken lassen»
 const GROUPS = { all: ['Alles', 'All'], write: ['Schreiben', 'Writing'], paper: ['Papier', 'Paper'], tech: ['Technik', 'Tech'], work: ['Werkzeug', 'Tools'], daily: ['Alltag', 'Everyday'], small: ['Kleinkram', 'Small bits'], own: ['Eigenes', 'Custom'] };
 const ALIAS = { nastuch: 'taschentücher nasstücher tempo', meter: 'meterstab gliedermassstab', boss: 'textmarker', marker: 'edding filzschreiber', bostitch: 'tacker hefter', bostk: 'heftklammern', buds: 'airpods inear ohrhörer', packband: 'paketband', klebeband: 'tesa', handy: 'smartphone iphone', karten: 'jasskarten poker spielkarten', kartengr: 'uno', schrauber: 'schraubendreher', leim: 'klebestift', rollmeter: 'massband bandmass', portemonnaie: 'geldbeutel geldbörse', usblose: 'stick', visit: 'kreditkarten' };
 const PRESETS = [
@@ -760,8 +770,9 @@ function panel() {
   const focus = document.activeElement?.id;
   document.documentElement.lang = S.lang; document.title = t('Schubladen-Konfigurator', 'Drawer organizer builder');
   for (const [id, a, b] of [['title1', 'Schubladen-', 'Drawer organizer '], ['title2', 'Konfigurator', 'builder'], ['hDrawer', 'Schublade innen (cm)', 'Drawer, inside (cm)'], ['hItems', 'Was kommt hinein?', 'What goes in?'], ['hAdd', 'Hinzufügen', 'Add items'], ['hSet', 'Einstellungen', 'Settings'],
-    ['t3d', '3D', '3D'], ['tplan', 'Grundriss', 'Floor plan'], ['tplates', 'Druckplatten', 'Print plates'], ['undo', 'Rückgängig', 'Undo'], ['shuffle', 'Neu anordnen', 'Rearrange'], ['lParts', 'Teile', 'parts'], ['lPlates', 'Platten', 'plates'], ['lGram', 'PLA, ca.', 'PLA, approx.'],
-    ['lSlide', 'Schieber', 'Trays'], ['lStuff', 'Inhalt zeigen', 'Show contents'], ['save', '3MF herunterladen', 'Download 3MF'], ['lLegal', 'Deine Eingaben bleiben in deinem Browser.', 'Your entries stay in your browser.']]) $(id).textContent = t(a, b);
+    ['t3d', '3D', '3D'], ['tplan', 'Anordnen', 'Arrange'], ['tplates', 'Druckplatten', 'Print plates'], ['undo', 'Rückgängig', 'Undo'], ['shuffle', 'Neu mischen', 'Shuffle'], ['help', 'Anleitung', 'Guide'], ['order', 'Drucken lassen', 'Have it printed'],
+    ['hint', 'Behälter aufeinander ziehen: Plätze tauschen. Kante ziehen: Grösse ändern.', 'Drag a bin onto another to swap them. Drag an edge to resize.'], ['lParts', 'Teile', 'parts'], ['lPlates', 'Platten', 'plates'], ['lGram', 'PLA, ca.', 'PLA, approx.'],
+    ['lSlide', 'Schieber', 'Trays'], ['lStuff', 'Inhalt zeigen', 'Show contents'], ['save', '3MF herunterladen', 'Download 3MF'], ['lLegal', ORDER ? 'Deine Eingaben bleiben in deinem Browser, bis du eine Anfrage abschickst.' : 'Deine Eingaben bleiben in deinem Browser.', ORDER ? 'Your entries stay in your browser until you send a request.' : 'Your entries stay in your browser.']]) $(id).textContent = t(a, b);
   $('lang').textContent = t('EN', 'DE'); $('lang').ariaLabel = t('Switch to English', 'Auf Deutsch wechseln'); $('find').placeholder = t('Suchen, z. B. Schere', 'Search, e.g. scissors'); $('find').ariaLabel = $('hAdd').textContent;
   $('undo').disabled = !hist.length;
   $('dims').innerHTML = num('W', t('Breite', 'Width'), S.W / 10, 'min="8" max="150" step="0.1"') + num('D', t('Tiefe', 'Depth'), S.D / 10, 'min="8" max="100" step="0.1"') + num('H', t('Höhe', 'Height'), S.H / 10, 'min="2.5" max="40" step="0.1"');
@@ -841,12 +852,65 @@ $('save').onclick = async () => {
   } catch (err) { say(t('Der Download hat nicht geklappt: ', 'Download failed: ') + (err?.message || err)); }
   $('save').disabled = false;
 };
+// Angaben und 3MF ans Anfrageformular der Startseite geben (gleiche Domain, liegt nur in diesem Tab)
+$('order').hidden = !ORDER;
+$('order').onclick = async () => {
+  if (!P.length) return say(t('Füge zuerst etwas hinzu.', 'Add something first.'));
+  $('order').disabled = true;
+  try {
+    const cm = [S.W, S.D, S.H].map(v => v / 10).join(' × '), blob = await to3mf(P, S, nameOf, document.title);
+    const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
+    sessionStorage.setItem('skv-generator', JSON.stringify({
+      name: `Schubladen-Organizer ${cm} cm`, file: `schublade-${r0(S.W)}x${r0(S.D)}x${r0(S.H)}.3mf`, data,
+      description: `Einteilung aus dem Schubladen-Konfigurator, Schublade innen ${cm} cm.\n${$('nParts').textContent} Teile, ca. ${$('nGram').textContent} PLA.\nInhalt: ${S.items.filter(i => !S.out.includes(i.id)).map(i => `${i.n} × ${i.name || i.de}`).join(', ')}`,
+    }));
+    location.href = '../#anfrage';
+  } catch { say(t('Das hat nicht geklappt. Lade die 3MF herunter und häng sie auf skuvert.ch an deine Anfrage an.', 'That did not work. Download the 3MF and attach it to your request on skuvert.ch.')); }
+  $('order').disabled = false;
+};
+
+// ---------- Einfuehrung ----------
+const HAND = '<path d="M0 0v15l4.2-3.7 2.7 6 2.6-1.2-2.7-5.8h5.4z" fill="#fff" stroke="#14213a" stroke-width="1.3" stroke-linejoin="round"/>';
+function demo(edge) {   // kleine Animation: Behaelter tauschen oder Kante ziehen
+  const an = (a, v, el = 'animate', x = '') => matchMedia('(prefers-reduced-motion:reduce)').matches ? '' : `<${el} attributeName="${a}" ${x} values="${v}" keyTimes="0;.15;.45;.65;.95;1" dur="4.5s" repeatCount="indefinite" calcMode="spline" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1"/>`;
+  const mv = d => an('transform', `0 0;0 0;${d} 0;${d} 0;0 0;0 0`, 'animateTransform', 'type="translate" additive="sum"'), box = (x, w, c, i = '') => `<rect x="${x}" y="7" width="${w}" height="56" rx="6" fill="${c}">${i}</rect>`;
+  return `<svg viewBox="0 0 120 70" aria-hidden="true"><rect width="120" height="70" rx="9" fill="#c79f6b"/><rect x="5" y="5" width="110" height="60" rx="5" fill="#fff"/>${edge
+    ? box(7, 40, S.cBin, an('width', '40;40;66;66;40;40')) + box(49, 64, S.cTray, an('x', '49;49;75;75;49;49') + an('width', '64;64;38;38;64;64')) + `<g transform="translate(47 34)">${mv(26)}${HAND}</g>`
+    : `<g>${mv(-54)}${box(61, 52, S.cTray)}</g><g>${mv(54)}${box(7, 52, S.cBin)}<g transform="translate(32 34)">${HAND}</g></g>`}</svg>`;
+}
+const TOUR = () => [
+  [['hDrawer', 'dims'], t('Schublade ausmessen', 'Measure your drawer'), t('Miss die Schublade innen: Breite, Tiefe und Höhe. Sind die Wände nicht ganz gerade, nimm das kleinste Mass.', 'Measure the inside: width, depth and height. If the walls are not quite straight, use the smallest value.')],
+  [['hItems', 'presets'], t('Inhalt wählen', 'Pick the contents'), t('Starte mit einer Vorlage oder füge weiter unten einzelne Sachen hinzu. Mit + und − stellst du die Anzahl ein. Die Behälter ordnen sich von selbst an.', 'Start from a preset or add single items further down. Use + and − to set the quantity. The bins arrange themselves.')],
+  [['view'], t('Selbst umstellen', 'Rearrange it yourself'), t('Unter Anordnen siehst du die Schublade von oben und kannst alles verschieben.', 'The Arrange tab shows the drawer from above, and you can move everything.') + `</p><div class="demo"><div>${demo()}${t('Behälter auf einen anderen ziehen: Sie tauschen den Platz.', 'Drag a bin onto another: they swap places.')}</div><div>${demo(1)}${t('An einer Kante ziehen: Das Fach wird grösser oder kleiner.', 'Drag an edge: the bin grows or shrinks.')}</div></div><p>`, 'plan'],
+  [[ORDER ? 'order' : 'save', 'save'], ORDER ? t('Drucken lassen oder selbst drucken', 'Have it printed or print it yourself') : t('Herunterladen und drucken', 'Download and print'), (ORDER ? t('Mit Drucken lassen geht deine Schublade ins Anfrageformular von Skuvert. ', 'Have it printed sends your drawer to the Skuvert request form. ') : '') + t('Die 3MF enthält alle Teile, schon auf Druckplatten verteilt.', 'The 3MF holds all parts, already laid out on print plates.')],
+];
+let step = 0, back;
+function place() {
+  if (!$('tour').open) return;
+  const q = TOUR()[step][0].map(i => $(i).getBoundingClientRect()), W = innerWidth, H = innerHeight, m = 8, c = $('tour').lastElementChild, lim = (v, max) => Math.max(12, Math.min(v, max - 12));
+  const x0 = Math.max(6, Math.min(...q.map(r => r.left)) - m), y0 = Math.max(6, Math.min(...q.map(r => r.top)) - m), x1 = Math.min(W - 6, Math.max(...q.map(r => r.right)) + m), y1 = Math.min(H - 6, Math.max(...q.map(r => r.bottom)) + m), w = c.offsetWidth, h = c.offsetHeight;
+  Object.assign($('tour').firstElementChild.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' });
+  const [x, y] = x1 + w + 26 < W ? [x1 + 14, y0] : x0 - w - 26 > 0 ? [x0 - w - 14, y0] : y1 + h + 26 < H ? [x0, y1 + 14] : y0 - h - 26 > 0 ? [x1 - w, y0 - h - 14] : [(W - w) / 2, H];
+  c.style.left = lim(x, W - w) + 'px'; c.style.top = lim(y, H - h) + 'px';
+}
+function tour(i) {
+  const T = TOUR(), d = $('tour'); if (!d.open) back = view;
+  if (i >= T.length) return d.close();
+  step = i; const [ids, h, p, v] = T[i], want = v || back; if (view !== want) { view = want; drawView(); }
+  d.innerHTML = `<div class="spot"></div><div class="card"><small>${t('Schritt', 'Step')} ${i + 1} ${t('von', 'of')} ${T.length}</small><h2 id="tourT">${h}</h2><p>${p}</p><div class="row">${i + 1 < T.length ? `<button data-t="${T.length}">${t('Schliessen', 'Close')}</button>` : ''}<span class="sp"></span>${i ? `<button data-t="${i - 1}">${t('Zurück', 'Back')}</button>` : ''}<button class="go" data-t="${i + 1}">${i + 1 < T.length ? t('Weiter', 'Next') : t('Los geht’s', 'Get started')}</button></div></div>`;
+  if (!d.open) d.showModal(); d.querySelector('.go').focus();
+  $(ids[0]).scrollIntoView({ block: 'center' }); place();
+}
+$('tour').onclick = e => { const b = e.target.closest('[data-t]'); if (b) tour(+b.dataset.t); };
+$('tour').onclose = () => { try { localStorage.setItem(KEY + '-tour', '1'); } catch { } if (view !== back) { view = back; drawView(); } };
+$('help').onclick = () => tour(0);
+addEventListener('resize', place); addEventListener('scroll', place, true);
 const pick = id => { sel = S.items.some(i => i.id === id) ? id : null; panel(); drawView(); $('s-' + id)?.scrollIntoView({ block: 'nearest' }); };
 
 // ---------- Ansichten ----------
 function drawView() {
   for (const [id, v] of [['t3d', '3d'], ['tplan', 'plan'], ['tplates', 'plates']]) $(id).ariaSelected = view === v;
-  $('gl').hidden = $('labels').hidden = view !== '3d'; $('plan').toggleAttribute('hidden', view !== 'plan'); $('plates').hidden = view !== 'plates';
+  $('gl').hidden = $('labels').hidden = view !== '3d'; $('plan').toggleAttribute('hidden', view !== 'plan'); $('hint').hidden = view !== 'plan'; $('plates').hidden = view !== 'plates';
   if (view === 'plan') plan(); if (view === 'plates') drawPlates(); dirty = true;
 }
 const label = (x, y, w, h, lines, fs, fill) => { const v = h > w * 1.3 && w < 90, m = v ? h : w, n = Math.max(3, Math.floor((m - 6) / (fs * .56)));
@@ -857,30 +921,35 @@ function plan() {
   const fs = Math.max(9, Math.max(S.W, S.D) / 38);
   s.innerHTML = `<rect x="-10" y="-10" width="${S.W + 20}" height="${D + 20}" rx="8" fill="#c79f6b"/><rect width="${S.W}" height="${D}" fill="#fff"/>`
     + [...B.rects].map(([id, r]) => { const l = B.map.get(id), y = D - r.y - r.h, x = r.x, c = l.it.fill ? '#c3d3e4' : S.cBin;
-      return `<rect class="lf" data-id="${id}" x="${x + .6}" y="${y + .6}" width="${r.w - 1.2}" height="${r.h - 1.2}" rx="6" fill="${c}" stroke="${sel === id ? '#14213a' : '#0003'}" stroke-width="${sel === id ? 2.5 : .8}"/>`
+      return `<g class="lf" data-id="${id}"><rect x="${x + .6}" y="${y + .6}" width="${r.w - 1.2}" height="${r.h - 1.2}" rx="6" fill="${c}" stroke="${sel === id ? '#14213a' : '#0003'}" stroke-width="${sel === id ? 2.5 : .8}"/>`
         + l.trays.map((q, k) => { const pre = l.trays.slice(0, k).reduce((a, b) => a + b.len + 1, 4), a = r.rot ? [x + 4, y + r.h - pre - q.len, r.w - 8, q.len] : [x + pre, y + 4, q.len, r.h - 8]; return `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" rx="4" fill="${S.cTray}" pointer-events="none"/>` + label(a[0] + a[2] / 2, a[1] + a[3] / 2, a[2], a[3], [q.ids.map(i => nm(S.items.find(z => z.id === i))).join(', ') || t('Kleinkram', 'Bits')], fs * .8, on(S.cTray)); }).join('')
-        + (() => { const u = l.trays.reduce((a, b) => a + b.len + 1, 0), lx = r.rot ? 0 : u, ly = r.rot ? u : 0; return label(x + (r.w + lx) / 2, y + (r.h - ly) / 2, r.w - lx, r.h - ly, [l.it.fill ? t('Freies Fach', 'Spare bin') : nm(l.it), `${r0(r.w)} × ${r0(r.h)}`], fs, on(c)); })(); }).join('')
+        + (() => { const u = l.trays.reduce((a, b) => a + b.len + 1, 0), lx = r.rot ? 0 : u, ly = r.rot ? u : 0; return label(x + (r.w + lx) / 2, y + (r.h - ly) / 2, r.w - lx, r.h - ly, [l.it.fill ? t('Freies Fach', 'Spare bin') : nm(l.it), `${r0(r.w)} × ${r0(r.h)}`], fs, on(c)); })() + '</g>'; }).join('')
     + B.lines.map((l, i) => l.s < 1 ? '' : `<line data-l="${i}" x1="${l.x}" x2="${l.x + (l.v ? 0 : l.len)}" y1="${D - l.y}" y2="${D - l.y - (l.v ? l.len : 0)}" stroke="#000" stroke-opacity=".001" stroke-width="9" style="cursor:${l.v ? 'ew' : 'ns'}-resize"/>`).join('')
-    + `<text x="${S.W / 2}" y="${D + 25}" text-anchor="middle" fill="#55657c" style="font-size:${fs}px">${t('Vorne. Behälter aufeinander ziehen = tauschen, Kanten ziehen = Grösse ändern', 'Front. Drag bins onto each other to swap, drag edges to resize')}</text>`;
+    + `<text x="${S.W / 2}" y="${D + 25}" text-anchor="middle" fill="#55657c" style="font-size:${fs}px">${t('Vorne', 'Front')}</text>`;
 }
 let drag = null;
+const under = (p, not) => [...B.rects].find(([i, r]) => i !== not && p.x >= r.x && p.x < r.x + r.w && S.D - p.y >= r.y && S.D - p.y < r.y + r.h)?.[0];
 const pt = e => { const m = $('plan').getScreenCTM().inverse(); return new DOMPoint(e.clientX, e.clientY).matrixTransform(m); };
 $('plan').addEventListener('pointerdown', e => {
-  const d = e.target.dataset, p = pt(e); if (!d.id && !d.l) return; $('plan').setPointerCapture(e.pointerId);
-  drag = { id: d.id, line: d.l && B.lines[d.l], p, el: e.target, before: JSON.stringify({ ...S, tree: clone(S.tree) }) };
+  const g = e.target.closest('[data-id]'), d = (g || e.target).dataset, p = pt(e); if (!d.id && !d.l) return; $('plan').setPointerCapture(e.pointerId);
+  drag = { id: d.id, line: d.l && B.lines[d.l], p, el: g, before: JSON.stringify({ ...S, tree: clone(S.tree) }) };
 });
 $('plan').addEventListener('pointermove', e => {
   if (!drag) return; const p = pt(e);
   if (drag.line) {
     const l = drag.line; l.t.f = Math.min(1, Math.max(0, ((l.v ? p.x : S.D - p.y) - l.o) / l.s)); drag.moved = true;
     const q = evalTree(S.tree, B.map, ...inner(S), bedOf(S)); B.rects = q.rects; const keep = l.t; B.lines = q.lines; drag.line = q.lines.find(z => z.t === keep); plan();
-  } else if (Math.hypot(p.x - drag.p.x, p.y - drag.p.y) > 4) { drag.moved = true; drag.el.setAttribute('transform', `translate(${p.x - drag.p.x},${p.y - drag.p.y})`); drag.el.style.opacity = .6; }
+  } else if (Math.hypot(p.x - drag.p.x, p.y - drag.p.y) > 4) {
+    if (!drag.moved) { drag.el.parentNode.append(drag.el); drag.el.classList.add('drag'); } drag.moved = true;
+    drag.el.setAttribute('transform', `translate(${p.x - drag.p.x},${p.y - drag.p.y})`);
+    const to = under(p, drag.id); for (const g of $('plan').querySelectorAll('.lf')) g.classList.toggle('goal', g.dataset.id === to);
+  }
 });
 $('plan').addEventListener('pointerup', e => {
   if (!drag) return; const g = drag, p = pt(e); drag = null;
   if (!g.moved) { if (g.id) pick(g.id); return; }
   if (g.line) { hist.push(g.before); solve(); return; }
-  const x = p.x, y = S.D - p.y, to = [...B.rects].find(([i, r]) => i !== g.id && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)?.[0];
+  const to = under(p, g.id);
   if (to) {
     let best = null;
     for (let k = 0; k < 4; k++) { const c = clone(S.tree), ls = nodes(c).map(n => n[0]), a = ls.find(n => n.id === g.id), b = ls.find(n => n.id === to); a.id = to; b.id = g.id; a.rot = !!(k & 1); b.rot = !!(k & 2); const v = evalTree(c, B.map, ...inner(S), bedOf(S)); if (!v.over && (!best || v.cost < best.cost)) best = { cost: v.cost, c }; }
@@ -987,6 +1056,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 const ro = new ResizeObserver(() => { dirty = true; }); ro.observe($('view'));
 if (!gl) { view = 'plan'; $('t3d').disabled = true; }
 solve(); frame();
+try { if (!localStorage.getItem(KEY + '-tour')) tour(0); } catch { }
 }
 </script>
 </body></html>
