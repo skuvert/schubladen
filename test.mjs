@@ -1,0 +1,65 @@
+// Prüft den Kern der Seite: node test.mjs  (schreibt mit "node test.mjs datei.3mf" zusätzlich ein Beispiel)
+import fs from 'node:fs'; import assert from 'node:assert/strict';
+const src = process.env.CORE ? fs.readFileSync(process.env.CORE, 'utf8') : fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8').match(/<script id="core">([\s\S]*?)<\/script>/)[1];
+const C = new Function(src + ';return {CATALOG,CAT,PRINTERS,DEFAULTS,makeBin,volume,layout,build,plates,to3mf,bedOf,fits,rng,fixed,FLOOR}')();
+
+function check(m, what) {
+  const e = new Map(), { v, f } = m;
+  for (let i = 0; i < f.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const k = f[i + a] + '>' + f[i + b]; e.set(k, (e.get(k) || 0) + 1); }
+  let bad = 0; for (const [k, n] of e) { const [a, b] = k.split('>'); if (n !== (e.get(b + '>' + a) || 0) || n > 1) bad++; }
+  assert.equal(bad, 0, what + ': Netz nicht dicht');
+  assert.ok(C.volume(m) > 0, what + ': Volumen');
+  // Stützfrei: keine nach unten zeigende Fläche flacher als 45°, ausser Boden auf dem Druckbett
+  for (let i = 0; i < f.length; i += 3) {
+    const p = [0, 1, 2].map(k => v.slice(f[i + k] * 3, f[i + k] * 3 + 3)), u = p[1].map((x, k) => x - p[0][k]), w = p[2].map((x, k) => x - p[0][k]);
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], a = Math.hypot(...n);
+    if (a < .05 || Math.max(...p.map(q => q[2])) < .001) continue;
+    assert.ok(n[2] / a > -.72, `${what}: Überhang ${(n[2] / a).toFixed(2)} bei ${JSON.stringify(p)}`);
+  }
+}
+const base = { wall: 1.2, ri: 5, fil: .8 };
+for (const [n, o] of Object.entries({
+  einfach: { l: 120, b: 60, h: 40 }, faecher: { l: 180, b: 90, h: 40, nx: 3, ny: 2, ri: 8, fil: 4 }, auflage: { l: 200, b: 60, h: 60, ledge: 22 },
+  auflageFaecher: { l: 200, b: 120, h: 60, ledge: 22, ny: 2 }, loecher: { l: 100, b: 60, h: 26, nx: 5, ny: 3, pocket: { w: 15, d: 15, r: 7.5, dep: 24 } },
+  schlitze: { l: 90, b: 60, h: 20, nx: 3, ny: 7, pocket: { w: 24.6, d: 2.7, r: .4, dep: 18 } }, halb: { l: 160, b: 200, h: 25, cut: { r: true } }, viertel: { l: 160, b: 120, h: 25, cut: { r: true, t: true } },
+  mitte: { l: 160, b: 80, h: 50, cut: { l: true, r: true }, ledge: 22 }, glatt: { l: 80, b: 50, h: 30, rib: 0 },
+})) check(C.makeBin({ ...base, ...o }), n);
+
+{ const S = { ...C.DEFAULTS, W: 190, H: 60, items: ['tablet', 'stifte', 'postit'].map(k => ({ ...C.CAT[k], id: 'i' + k })) }; assert.deepEqual(C.layout(S).out, ['itablet'], 'nur das Tablet darf wegfallen'); }
+const [part, of] = (process.env.PART || '0/1').split('/').map(Number);   // z. B. PART=0/3 für parallele Läufe
+{ // Zwei Module in 20 cm Breite: 2 × 99,6 mm; passgenaues Fach für 55 × 40 mm: 55,4 × 40,4 mm
+  const S = { ...C.DEFAULTS, W: 200, D: 100, ribs: false, items: [], out: [], tree: { c: 'v', a: { id: 'x0', rot: false }, b: { id: 'x1', rot: false } } };
+  assert.deepEqual(C.build(S).parts.map(p => +p.mesh.dims[0].toFixed(3)), [99.6, 99.6]);
+  const T = { ...C.DEFAULTS, W: 100, D: 80, items: [{ ...C.CAT.eigen, id: 'i1', w: 55, d: 40, kind: 'slot', tight: true, dep: 14 }] }; Object.assign(T, C.layout(T));
+  const q = C.build(T).parts.find(p => p.id === 'i1').mesh.pockets[0]; assert.ok(Math.abs(q.x1 - q.x0 - 55.4) < 1e-6 && Math.abs(q.y1 - q.y0 - 40.4) < 1e-6);
+}
+{ // Ein 25-cm-Zollstock bleibt auf 256er-Betten in einem Stück (diagonal gedruckt)
+  for (const printer of ['a1', 'p1s', 'x2d']) { const S = { ...C.DEFAULTS, printer, items: [{ ...C.CAT.meter, id: 'i1' }] }; Object.assign(S, C.layout(S)); const b = C.build(S), n = b.parts.filter(p => p.id === 'i1' && !p.tray);
+    assert.equal(n.length, 1, printer + ': Zollstock geteilt'); const q = n[0].mesh.pockets[0]; assert.ok(q.x1 - q.x0 >= 254 && q.y1 - q.y0 >= 44); assert.ok(C.plates(b.parts, S).some(p => p.items.some(i => i.p === n[0]))); }
+}
+let runs = 0, worst = 0;
+for (let t = part; t < 180; t += of) {
+  const rnd = C.rng(t + 100);
+  const pick = a => a[a.length * rnd() | 0], S = { ...C.DEFAULTS, W: 220 + rnd() * 500 | 0, D: 200 + rnd() * 350 | 0, H: 40 + rnd() * 120 | 0, wall: pick([.8, 1.2, 1.2, 2]), ribs: rnd() < .8, eq: rnd() < .3, printer: pick(Object.keys(C.PRINTERS)), seed: t + 1 };
+  S.items = [...Array(1 + rnd() * 12 | 0)].map((_, i) => { const c = pick(C.CATALOG); return { ...c, id: 'i' + i, n: 1 + rnd() * c.n * 1.5 | 0, slide: rnd() < .1 ? true : undefined, ...(c.g === 'own' && rnd() < .5 ? { kind: 'slot', tight: true, dep: 14 } : {}) }; });
+  const t0 = performance.now(), r = C.layout(S); worst = Math.max(worst, performance.now() - t0); S.tree = r.tree; S.out = r.out;
+  const b = C.build(S), rs = [...b.rects.values()], tag = `Lauf ${t}`;
+  let area = 0; for (const q of rs) { area += q.w * q.h; assert.ok(q.x > -.01 && q.y > -.01 && q.x + q.w < S.W + .01 && q.y + q.h < S.D + .01, tag + ': ragt hinaus'); }
+  assert.ok(Math.abs(area - S.W * S.D) < 1, tag + ': Lücken');
+  for (const p of b.parts) { check(p.mesh, `${tag} ${p.id} ${JSON.stringify(b.map.get(p.id).it.kind)} ${p.mesh.dims.map(x => x.toFixed(1))}`); assert.ok(p.z + p.mesh.dims[2] <= S.H, tag + ': zu hoch'); }
+  for (const l of b.map.values()) if (C.fixed(l.it)) assert.ok(b.parts.filter(p => p.id === l.id && !p.tray).reduce((s, p) => s + p.spots, 0) >= l.it.n, `${tag}: zu wenig Steckplätze ${l.it.id}`);
+  for (const p of b.parts) if (p.tray && p.spots) assert.ok(p.spots >= S.items.find(i => i.id === p.tray[0]).n, tag + ': Schieber zu klein');
+  const pl = C.plates(b.parts, S), bed = C.bedOf(S), n = pl.reduce((s, p) => s + p.items.length, 0);
+  if (n !== b.parts.length) { const on = new Set(pl.flatMap(p => p.items.map(q => q.p))), m = b.parts.find(p => !on.has(p)); assert.fail(`${tag}: ${m.id} ${m.tray || ''} ${m.mesh.dims} fehlt auf den Platten, Bett ${bed.w}×${bed.d}`); }
+  // Toleranz: zwischen Nachbarn und zum Schubladenrand bleibt überall mindestens tol pro Seite frei
+  for (const p of b.parts) if (!p.tray && !p.piece) { const [l, w] = p.rot ? [p.mesh.dims[1], p.mesh.dims[0]] : p.mesh.dims, r = b.rects.get(p.id); assert.ok(p.x - l / 2 >= r.x + S.tol - .001 && p.x + l / 2 <= r.x + r.w - S.tol + .001 && p.y - w / 2 >= r.y + S.tol - .001 && p.y + w / 2 <= r.y + r.h - S.tol + .001, tag + ': Toleranz fehlt'); }
+  for (const p of pl) p.items.forEach((q, i) => { assert.ok(q.x - q.a / 2 >= bed.x0 - .02 && q.x + q.a / 2 <= bed.x0 + bed.w + .02 && q.y + q.b / 2 <= bed.y0 + bed.d + .02, tag + ': neben dem Bett'); for (const o of p.items.slice(i + 1)) assert.ok(Math.abs(q.x - o.x) >= (q.a + o.a) / 2 - .02 || Math.abs(q.y - o.y) >= (q.b + o.b) / 2 - .02, tag + ': Teile überlappen'); });
+  runs += b.parts.length;
+}
+console.log(`ok: ${180 / of} Schubladen, ${runs} Teile dicht und stützfrei, längste Anordnung ${worst | 0} ms`);
+if (process.argv[2]) {
+  const S = { ...C.DEFAULTS, items: ['tablet', 'meter', 'stifte', 'postit', 'handy', 'nastuch', 'schluessel', 'klammern', 'sd', 'aa'].map((k, i) => ({ ...C.CAT[k], id: 'i' + i })) };
+  Object.assign(S, C.layout(S)); const b = C.build(S), pl = C.plates(b.parts, S); pl.forEach((p, i) => p.name = 'Platte ' + (i + 1));
+  fs.writeFileSync(process.argv[2], Buffer.from(await (await C.to3mf(pl, S, p => b.map.get(p.id).it.de, 'Test')).arrayBuffer()));
+  console.log('nicht platziert:', S.out, '| Platten:', pl.map(p => p.items.length), '| Schieber:', b.parts.filter(p => p.tray).length, '| Volumen cm3:', b.parts.reduce((s, p) => s + C.volume(p.mesh), 0) / 1000 | 0);
+}
