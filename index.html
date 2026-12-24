@@ -59,7 +59,7 @@ main{grid-area:m;position:relative;height:100vh;height:100dvh;display:grid;grid-
 #gl{touch-action:none;cursor:grab}#labels{pointer-events:none;overflow:hidden}
 #labels span{position:absolute;transform:translate(-50%,-50%);font-size:13px;line-height:1.2;font-weight:600;background:#fffffff0;color:var(--ink);border-radius:var(--pill);padding:4px 11px;white-space:nowrap;box-shadow:0 2px 8px rgba(20,33,58,.22)}
 #plan{padding:12px 18px 88px;touch-action:none}#plan .drag{cursor:grabbing;opacity:.8}#plan .goal>rect:first-child{stroke:#14213a;stroke-width:3}
-#hint{inset:auto 0 40px;width:fit-content;height:auto;max-width:calc(100% - 28px);margin:auto;background:#fffffff0;border-radius:20px;padding:8px 16px;font-size:14px;line-height:1.35;text-align:center;box-shadow:var(--sh);pointer-events:none}#plan text{pointer-events:none;font-size:11px}#plan .lf{cursor:grab}
+#hint{inset:auto 0 40px;width:fit-content;height:auto;max-width:calc(100% - 28px);margin:auto;background:#fffffff0;border-radius:20px;padding:8px 16px;font-size:14px;line-height:1.35;text-align:center;box-shadow:var(--sh);pointer-events:none}#plan text{pointer-events:none;font-size:11px}#plan .lf,#plan .tr{cursor:grab}
 #plates{overflow:auto;display:flex;flex-wrap:wrap;gap:22px;padding:18px 18px 56px;align-content:flex-start}
 #plates figure{margin:0;width:min(270px,100%);background:#fff;border-radius:24px;padding:14px;box-shadow:var(--sh)}#plates svg{width:100%;display:block}#plates figcaption{font:700 15px var(--display);margin:0 2px 10px}
 #msg{position:absolute;left:18px;right:18px;top:12px;bottom:auto;height:auto;width:auto;background:#fff;color:#7a2b12;border:1px solid #f0c9b5;border-radius:18px;padding:12px 16px;font-size:15px;z-index:3;max-width:640px;box-shadow:var(--sh)}
@@ -107,6 +107,7 @@ input[type=range]{accent-color:#fff;width:100px}
 const FLOOR = 1.2, RIB = 0.8, LEDGE = 2.5, EDGE = 3;   // Bodenstaerke, Rippen, Auflage fuer Schieber, Abstand zum Bettrand
 
 // Masse bewusst grosszuegig, damit auch andere Marken passen (z. B. In-Ear-Etui, Handy mit Huelle)
+// Stecker, Karten und Batterien dagegen mit echtem Mass, das Spiel kommt aus S.clr dazu
 // kind: fit = eigenes Fach pro Stueck | pile = gestapelt | bulk = viele pro Fach | loose = Kleinkram-Mulde
 //       hole = runde Loecher | slot = Steckschlitze.   w = lange Seite, s = passt in einen Schieber, f = Griffplatz
 const CATALOG = [
@@ -141,13 +142,13 @@ const CATALOG = [
   ['netzteil', 'tech', 'Netzteil', 'Charger', 'fit', 78, 70, 38, 1],
   ['maus', 'tech', 'Maus', 'Mouse', 'fit', 132, 82, 48, 1],
   ['rechner', 'tech', 'Taschenrechner', 'Calculator', 'fit', 172, 90, 20, 1],
-  ['usb', 'tech', 'USB-Sticks (USB-A)', 'USB sticks (USB-A)', 'slot', 13, 5.5, 45, 6, { gx: 10, gy: 9, dep: 14, s: 1 }],
-  ['usbc', 'tech', 'USB-Sticks (USB-C)', 'USB sticks (USB-C)', 'slot', 9.2, 3.4, 40, 4, { gx: 14, gy: 11, dep: 9, s: 1 }],
+  ['usb', 'tech', 'USB-Sticks (USB-A)', 'USB sticks (USB-A)', 'slot', 12, 4.5, 45, 6, { gx: 11, gy: 10, dep: 14, s: 1 }],
+  ['usbc', 'tech', 'USB-Sticks (USB-C)', 'USB sticks (USB-C)', 'slot', 8.3, 2.5, 40, 4, { gx: 14.9, gy: 11.9, dep: 9, s: 1 }],
   ['usblose', 'tech', 'USB-Sticks liegend', 'USB sticks, lying flat', 'loose', 80, 45, 20, 1, { s: 1 }],
   ['sd', 'tech', 'SD-Karten', 'SD cards', 'slot', 24, 2.1, 32, 6, { gx: 4, gy: 5, dep: 18, s: 1 }],
-  ['microsd', 'tech', 'microSD-Karten', 'microSD cards', 'slot', 11, 1, 15, 8, { gx: 4, gy: 5, dep: 9, s: 1 }],
-  ['aa', 'tech', 'Batterien AA', 'AA batteries', 'hole', 14.5, 14.5, 50.5, 12, { gx: 2, gy: 2, dep: 24 }],
-  ['aaa', 'tech', 'Batterien AAA', 'AAA batteries', 'hole', 10.5, 10.5, 44.5, 12, { gx: 2, gy: 2, dep: 20, s: 1 }],
+  ['microsd', 'tech', 'microSD-Karten', 'microSD cards', 'slot', 11, .8, 15, 8, { gx: 4, gy: 5, dep: 9, s: 1 }],
+  ['aa', 'tech', 'Batterien AA', 'AA batteries', 'hole', 14.1, 14.1, 50.5, 12, { gx: 2, gy: 2, dep: 24 }],
+  ['aaa', 'tech', 'Batterien AAA', 'AAA batteries', 'hole', 10.1, 10.1, 44.5, 12, { gx: 2, gy: 2, dep: 20, s: 1 }],
   ['knopf', 'tech', 'Knopfzellen', 'Coin cells', 'slot', 20, 3.2, 20, 6, { gx: 4, gy: 4, dep: 11, s: 1 }],
   ['meter', 'work', 'Zollstock (Doppelmeter)', 'Folding rule', 'fit', 250, 40, 18, 1],
   ['rollmeter', 'work', 'Rollmeter', 'Tape measure', 'fit', 88, 82, 50, 1],
@@ -400,7 +401,8 @@ function clipMesh(h, tol, flip) {
 
 // ---------- Platzbedarf ----------
 const loose = it => it.kind === 'loose', fixed = it => it.kind === 'hole' || it.kind === 'slot';
-const clr = (it, S) => it.tight ? 2 * S.tol : .6;                       // Spiel im Steckfach, total
+const clr = (it, S) => 2 * (it.tight ? S.tol : S.clr);                   // Spiel im Steckfach, total
+const slip = S => Math.max(.1, S.tol);                                  // Spiel der Schieber pro Seite
 const pitch = (it, S) => [it.w + clr(it, S) + (it.gx ?? 3), it.d + clr(it, S) + (it.gy ?? 3)];
 const hole = (it, S) => ({ w: it.w + clr(it, S), d: it.d + clr(it, S), r: it.kind === 'hole' ? (it.w + clr(it, S)) / 2 : .4, dep: it.dep });
 const radii = it => loose(it) ? [8, 4] : [5, .8];                       // Innenradius, Bodenfase
@@ -418,7 +420,7 @@ function cells(it, S) {
   for (let nx = 1; nx <= n; nx++) {
     const ny = Math.ceil(n / nx), l = nx * cw + (nx - 1) * S.wall, b = ny * cd + (ny - 1) * S.wall;
     const c = Math.max(l, b) + (nx * ny - n) * 20;
-    if (!best || c < best.c) best = { c, nx, ny, l, b, h, cw, cd };
+    if (!best || c < best.c) best = { c, n, nx, ny, l, b, h, cw, cd };
   }
   return best;
 }
@@ -443,47 +445,56 @@ function need(it, S, bed, slide) {
   const [x, y] = slide ? [l, b] : plus(l, b); return { ...c, l: x, b: y };
 }
 const itemH = (it, S) => fixed(it) ? it.h : cells(it, S).h;
-const trayH = it => it.kind === 'loose' ? 22 : FLOOR + it.dep + 1;
-function trayLen(it, S, inner) {          // Laenge des Schiebers, wenn innen `inner` Breite da ist
-  const ov = 2 * S.wall + 2 * (S.ribs ? RIB : 0), b = inner - .8 - 2 * S.wall;
-  if (loose(it)) return b < 24 ? 1e9 : Math.max(40, it.n * 34 + ov);
-  const [px] = pitch(it, S), ny = fixedGrid(it, 1, b - 3, S)[1];
-  return ny ? Math.max(30, Math.ceil(it.n / ny) * px + ov + 3) : 1e9;
+// Hoehe des Schiebers und wie weit sein Inhalt ueber den Schieberboden reicht. Flaches steht oben etwas heraus, das spart Hoehe
+const trayH = (it, S) => { if (loose(it)) return 22; if (fixed(it)) return FLOOR + it.dep + 1; const h = cells(it, S).h; return FLOOR + Math.max(11, Math.min(h + 1, Math.max(21, h / 2))); };
+const rise = (it, S, th) => loose(it) ? 0 : fixed(it) ? th + it.h - it.dep : FLOOR + cells(it, S).h;
+const minInner = (it, S) => 2 * slip(S) + 2 * S.wall + (loose(it) ? 24 : fixed(it) ? pitch(it, S)[1] + 3 : Math.max(24, it.d + 4)) + .02;   // so breit muss es innen mindestens sein
+function trayPlan(it, S, inner) {         // Laenge und Raster des Schiebers, wenn innen `inner` Breite da ist
+  const ov = 2 * S.wall + 2 * (S.ribs ? RIB : 0), b = inner - 2 * slip(S) - 2 * S.wall;
+  if (loose(it)) return b < 24 ? null : { len: Math.max(40, it.n * 34 + ov), nx: it.n, ny: 1 };
+  if (fixed(it)) { const [px] = pitch(it, S), ny = fixedGrid(it, 1, b - 3, S)[1]; return ny ? { len: Math.max(30, Math.ceil(it.n / ny) * px + ov + 3) } : null; }
+  const n = cells(it, S).n, w = it.w + (it.kind === 'bulk' ? 6 : 4), d = it.d + 4, f = it.f && n === 1 ? 14 : 0;
+  let best = null;
+  for (const [u, v, turned] of it.kind === 'bulk' ? [[w, d]] : [[w + f, d], [d + f, w, true]]) {
+    const ny = Math.min(n, Math.floor((b + S.wall + .01) / (v + S.wall))); if (!ny) continue;
+    const nx = Math.ceil(n / ny), len = Math.max(40, nx * u + (nx - 1) * S.wall + ov); if (!best || len < best.len) best = { len, nx, ny, turned };
+  }
+  return best;
 }
 
-/* Verteilt kleine Dinge auf Schieber. Ergebnis: leaves (stehen auf dem Schubladenboden) mit trays[] */
+/* Verteilt Dinge auf Schieber: zuerst was der Nutzer mit `on` (id des Faches darunter) selbst bestimmt, dann Kleines automatisch.
+   Ergebnis: leaves (stehen auf dem Schubladenboden) mit trays[] */
 function assign(S) {
-  const bed = bedOf(S), items = S.items, onTop = new Set(), leaves = [];
-  const max = S.H - 2;
-  const hosts = items.filter(i => !fixed(i) && i.slide !== false).map(i => {
-    const n = need(i, S, bed, true), lz = FLOOR + Math.max(cells(i, S).h + 3, 16);
-    return { i, n, lz, inner: n.b - 2 * S.wall - 2 * S.tol, trays: [], used: 0, th: 0 };
-  }).filter(q => !q.n.split && q.n.b <= side(bed) && q.lz + 20 <= max && q.n.l >= 60 && (q.i.slide || (S.auto && q.n.l >= 120 && q.inner <= 130 && !(q.i.lvl === 'top'))))
-    .sort((a, b) => (b.i.slide ? 1e4 : 0) + b.n.l - (a.i.slide ? 1e4 : 0) - a.n.l);
-  const cap = q => q.n.l * .55;
+  const bed = bedOf(S), items = S.items, onTop = new Set(), leaves = [], max = S.H - 2, ov = 2 * S.wall + 2 * (S.ribs ? RIB : 0);
+  const hosts = items.filter(i => !fixed(i)).map(i => {
+    const n = need(i, S, bed, true), lz = FLOOR + Math.max(cells(i, S).h + 3, 16), inner = n.b - 2 * S.wall - 2 * S.tol;
+    return { i, n, lz, trays: [], th: 0, top: 0, auto: i.slide !== false && lz + 20 <= max && n.l >= 60 && (i.slide || (S.auto && n.l >= 120 && inner <= 130 && i.lvl !== 'top')) };
+  }).filter(q => !q.n.split && q.n.b <= side(bed)).sort((a, b) => (b.i.slide ? 1e4 : 0) + b.n.l - (a.i.slide ? 1e4 : 0) - a.n.l);
+  const busy = it => hosts.some(q => q.i === it && q.trays.length);
+  const lay = (q, it, grow) => {          // grow: das Fach darunter darf fuer den Schieber groesser werden
+    if (q.i === it || onTop.has(q.i.id) || busy(it)) return false;
+    const m = loose(it) && q.trays.find(t => loose(t)), n = { ...q.n };
+    if (grow) n.b = Math.max(n.b, minInner(it, S) + 2 * S.wall + 2 * S.tol);
+    const list = (m ? q.trays.map(t => t === m ? { ...m, n: m.n + it.n, ids: [...m.ids, it.id] } : t) : [...q.trays, { ...it, ids: [it.id] }]).map(t => ({ ...t, len: trayPlan(t, S, n.b - 2 * S.wall - 2 * S.tol)?.len ?? 1e9 }));
+    const used = list.reduce((s, t) => s + t.len, 0), th = Math.max(...list.map(t => trayH(t, S))), top = q.lz + Math.max(th, ...list.map(t => rise(t, S, th)));
+    if (grow) n.l = Math.max(n.l, used * 1.3 + ov + 1);                  // ein Viertel bleibt frei zum Schieben
+    if (list.some(t => t.len > side(bed)) || top > max || n.b > side(bed) || (!grow && used > n.l * .55) || (!fits(n.l, n.b, bed) && (n.nx * n.ny > 1 || fits(q.n.l, q.n.b, bed)))) return false;   // darf nicht erst durch den Schieber zu gross fuers Druckbett werden
+    Object.assign(q, { trays: list, n, th, top }); onTop.add(it.id); return true;
+  };
+  for (const it of items) if (it.on) { const q = hosts.find(q => q.i.id === it.on); if (q) lay(q, it, true); }
   for (const it of items) {
-    if (!it.s || it.lvl === 'low' || it.slide || (!S.auto && it.lvl !== 'top' && !hosts.some(q => q.i.slide))) continue;
-    for (const q of hosts) {
-      if (q.i === it || onTop.has(q.i.id)) continue;
-      const merge = loose(it) && q.trays.find(t => t.kind === 'loose');
-      const spec = merge ? { ...merge, n: merge.n + it.n } : it, len = trayLen(spec, S, q.inner);
-      const used = q.used - (merge ? merge.len : 0) + len, th = Math.max(q.th, trayH(it));
-      const poke = fixed(it) ? it.h - it.dep : 0;
-      if (used > cap(q) || len > side(bed) || q.lz + th + poke > max) continue;
-      if (merge) { merge.n += it.n; merge.len = len; merge.ids.push(it.id); }
-      else q.trays.push({ ...it, ids: [it.id], len });
-      q.used = used; q.th = th; onTop.add(it.id); break;
-    }
+    if (onTop.has(it.id) || !it.s || it.lvl === 'low' || it.slide || (!S.auto && it.lvl !== 'top' && !hosts.some(q => q.auto && q.i.slide))) continue;
+    hosts.some(q => q.auto && lay(q, it));
   }
   for (const it of items) {
     if (onTop.has(it.id)) continue;
     const q = hosts.find(q => q.i === it);
-    if (q && it.slide && !q.trays.length) { q.trays.push({ ...CAT.kram, n: 2, ids: [], len: Math.min(trayLen({ kind: 'loose', n: 2 }, S, q.inner), q.n.l * .5) }); q.th = 22; }
-    const sl = q && q.trays.length, n = need(it, S, bed, sl), ch = itemH(it, S);
+    if (q?.auto && it.slide && !q.trays.length) { const k = { ...CAT.kram, n: 2, ids: [] }; k.len = Math.min(trayPlan(k, S, q.n.b - 2 * S.wall - 2 * S.tol)?.len ?? 1e9, q.n.l * .5); q.trays.push(k); q.th = 22; q.top = q.lz + 22; }
+    const sl = !!q?.trays.length, n = sl ? q.n : need(it, S, bed), ch = itemH(it, S), out = sl ? q.top - q.lz - q.th : 0;   // out: so weit steht der Inhalt des Schiebers oben heraus
     const hh = sl ? q.lz + q.th : fixed(it) ? FLOOR + it.dep + 1 : loose(it) ? FLOOR + it.h : ch <= 45 ? Math.max(22, FLOOR + ch + 2) : FLOOR + Math.max(45, ch * .7);
-    leaves.push({ id: it.id, it, L: n.l, B: n.b, n, h: Math.min(max, Math.max(hh, it.H || 0)), th: sl ? q.th : 0, trays: sl ? q.trays : [], tall: FLOOR + ch > S.H - 1, noSlide: it.slide && !sl });
+    leaves.push({ id: it.id, it, L: n.l, B: n.b, n, h: Math.min(max - out, Math.max(hh, it.H || 0)), out, th: sl ? q.th : 0, trays: sl ? q.trays : [], tall: FLOOR + ch > S.H - 1, noSlide: (it.slide && !sl) || (it.on && items.some(i => i.id === it.on)) });
   }
-  if (S.eq) { const H = Math.max(...leaves.filter(l => !fixed(l.it)).map(l => l.h), 0); for (const l of leaves) if (!fixed(l.it)) l.h = H; }
+  if (S.eq) { const H = Math.max(...leaves.filter(l => !fixed(l.it)).map(l => l.h), 0); for (const l of leaves) if (!fixed(l.it)) l.h = Math.min(H, max - l.out); }
   return { leaves, onTop };
 }
 const filler = (id, S) => { const it = { ...CAT.kram, id, n: 1, w: 34, d: 34, fill: 1 }, n = need(it, S, bedOf(S)); return { id, it, L: n.l, B: n.b, n, h: S.fillH || 31, th: 0, trays: [] }; };
@@ -506,7 +517,7 @@ function evalTree(tree, map, W, D, bed) {
       if (loose(it)) cost += Math.max(0, Math.max(w / h, h / w) / Math.max(1, it.n) - 2) * .03;
       if (!fits(L, B, bed)) cost += l.n.split ? .02 : fits(l.L, l.B, bed) ? .5 : .06;
       if (it.fill) cost += .012;
-      if (l.trays.length && B > side(bed)) { cost += 10; bad = true; }
+      if (l.trays.length && (B > side(bed) || (l.n.nx * l.n.ny > 1 && !fits(L, B, bed)))) { cost += 10; bad = true; }   // sonst gaebe es keinen Platz fuer den Schieber
       return;
     }
     const v = t.c === 'v', s = v ? w - t.a.m.w - t.b.m.w : h - t.a.m.h - t.b.m.h;
@@ -602,13 +613,13 @@ function build(S) {
     const whole = fits(L, B, bed), subs = whole || nx * ny === 1 ? [[0, 0, L, B, nx, ny]] : [...Array(nx * ny)].map((_, k) => {
       const l = r.L / nx, b = r.B / ny; return [((k % nx) + .5) * l - r.L / 2, ((k / nx | 0) + .5) * b - r.B / 2, l - 2 * S.tol, b - 2 * S.tol, 1, 1];
     });
-    const led = subs.length === 1 && lf.trays.length ? lf.th : 0;
+    const led = subs.length === 1 && lf.trays.length ? lf.th : 0, round = led ? 5 : ri;      // unter Schiebern gleiche Eckradien, sonst klemmen sie
     subs.forEach(([sx, sy, l, b, nx, ny], si) => {
       const [qx, qy] = tiles(l, b, bed);               // zu gross fuers Druckbett: in Teile mit offener Stossseite
       for (let i = 0; i < qx; i++) for (let j = 0; j < qy; j++) {
         const cut = qx * qy > 1 ? { l: i > 0, r: i < qx - 1, b: j > 0, t: j < qy - 1 } : {}, g = .1;
         const x0 = -l / 2 + i * l / qx + (i ? g : 0), x1 = -l / 2 + (i + 1) * l / qx - (i < qx - 1 ? g : 0), y0 = -b / 2 + j * b / qy + (j ? g : 0), y1 = -b / 2 + (j + 1) * b / qy - (j < qy - 1 ? g : 0);
-        const p = add({ l: x1 - x0, b: y1 - y0, h, nx, ny, ledge: led, cut }, sx + (x0 + x1) / 2, sy + (y0 + y1) / 2, 0, { cut, piece: qx * qy > 1 ? [i * qy + j + 1, qx * qy] : null });
+        const p = add({ l: x1 - x0, b: y1 - y0, h, nx, ny, ri: round, ledge: led, cut }, sx + (x0 + x1) / 2, sy + (y0 + y1) / 2, 0, { cut, piece: qx * qy > 1 ? [i * qy + j + 1, qx * qy] : null });
         if (qx * qy === 1) p.mesh.pockets.forEach((q, k) => fill(it, q, sx, sy, 0, Math.max(k, si)));
       }
       // Verbinder an den Aussenwaenden. Nicht unter Schiebern (die brauchen die Wand) und nur, wenn neben dem Inhalt Platz ist
@@ -623,15 +634,15 @@ function build(S) {
       if (qx * qy > 1) fill(it, { x0: -l / 2, x1: l / 2, y0: -b / 2, y1: b / 2, z: FLOOR }, sx, sy, 0, si);
     });
     if (led) {
-      const il = L - 2 * rib - 2 * S.wall - .8, ib = B - 2 * S.wall; let len = lf.trays.map(t => trayLen(t, S, ib)); const sum = len.reduce((a, b) => a + b, 0);
+      const sp = 2 * slip(S), il = L - 2 * rib - 2 * S.wall - sp, ib = B - 2 * S.wall, plan = lf.trays.map(t => trayPlan(t, S, ib)); let len = plan.map(p => p.len); const sum = len.reduce((a, b) => a + b, 0);
       if (sum < il * .42) len = len.map((v, i) => loose(lf.trays[i]) ? Math.max(v, Math.min(v * Math.min(1.8, il * .42 / sum), side(bed))) : v);
       let x = -il / 2; const free = il - len.reduce((a, b) => a + b, 0) - (len.length - 1) * .5;
       lf.trays.forEach((t, k) => {
-        const l = len[k], b = ib - .8, ov = 2 * S.wall + 2 * rib, slide = turn(r.rot, free, 0), z = h - lf.th, px = x + l / 2; x += l + .5;
-        const g = loose(t) ? [t.n, 1] : fixedGrid(t, l - ov - 3 + .01, b - 2 * S.wall - 3 + .01, S);
-        const o = loose(t) ? { fil: Math.min(5, (l - ov) / g[0] / 5) } : { pocket: hole(t, S) };
-        const p = add({ l, b, h: lf.th, nx: g[0], ny: g[1], ri: 5, ...o }, px, 0, z, { tray: t.ids, slide, spots: loose(t) ? 0 : g[0] * g[1] });
-        if (!loose(t)) p.mesh.pockets.forEach((q, k) => fill(t, q, px, 0, z, k, slide));
+        const l = t.len = len[k], b = ib - sp, ov = 2 * S.wall + 2 * rib, slide = turn(r.rot, free, 0), z = h - lf.th, px = x + l / 2; x += l + .5;
+        const g = !fixed(t) ? [plan[k].nx, plan[k].ny] : fixedGrid(t, l - ov - 3 + .01, b - 2 * S.wall - 3 + .01, S);
+        const o = loose(t) ? { fil: Math.min(5, (l - ov) / g[0] / 5) } : fixed(t) ? { pocket: hole(t, S) } : { fil: .8 }, c = plan[k].turned ? { ...t, w: t.d, d: t.w } : t;
+        const p = add({ l, b, h: lf.th, nx: g[0], ny: g[1], ri: 5, ...o }, px, 0, z, { tray: t.ids, slide, spots: fixed(t) ? g[0] * g[1] : 0 });
+        if (!loose(t)) p.mesh.pockets.forEach((q, i) => { if (fixed(t) || i < cells(t, S).n) fill(c, q, px, 0, z, i, slide); });
       });
     }
   }
@@ -709,7 +720,7 @@ function to3mf(pls, S, nameOf, title) {
     ...(bbl ? [['Metadata/model_settings.config', X + `<config>${cfgO.join('')}${cfgP.join('')}</config>`], ['Metadata/project_settings.config', JSON.stringify(proj)]] : []),
   ]);
 }
-const DEFAULTS = { W: 400, D: 300, H: 100, printer: 'a1', bedW: 220, bedD: 220, wall: 1.2, tol: .2, ribs: true, eq: false, auto: true, cBin: '#7d4127', cTray: '#d8c3a0', seed: 1, items: [], out: [], tree: null };
+const DEFAULTS = { W: 400, D: 300, H: 100, printer: 'a1', bedW: 220, bedD: 220, wall: 1.2, tol: .2, clr: .3, ribs: true, eq: false, auto: true, cBin: '#7d4127', cTray: '#d8c3a0', seed: 1, items: [], out: [], tree: null };
 </script>
 <script>
 {
@@ -728,6 +739,10 @@ const add = id => { const c = CAT[id]; S.items.push({ ...c, id: 'i' + S.nid++ })
 const nameOf = p => p.clip ? t('Verbinder ', 'Connector ') + nm(B.map.get(p.id).it) : p.tray ? (p.tray.map(i => nm(S.items.find(x => x.id === i))).join(' + ') || t('Kleinkram', 'Odds and ends')) + ' (' + t('Schieber', 'tray') + ')' : (B.map.get(p.id).it.fill ? t('Freies Fach', 'Spare bin') : nm(B.map.get(p.id).it)) + (p.piece ? ` ${t('Teil', 'part')} ${p.piece[0]}/${p.piece[1]}` : '');
 
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.items) S = { ...S, ...o }; } catch { }
+{ // gespeicherte Schubladen: frühere, zu lockere Masse der Steckfächer nachziehen
+  const old = { usb: [13, 5.5], usbc: [9.2, 3.4], microsd: [11, 1], aa: [14.5, 14.5], aaa: [10.5, 10.5] };
+  for (const i of S.items) { const c = CATALOG.find(c => c.de === i.de), o = old[c?.id]; if (o && i.w === o[0] && i.d === o[1]) Object.assign(i, { w: c.w, d: c.d, gx: c.gx, gy: c.gy }); }
+}
 if (!S.items.length && !S.tree) PRESETS[0][2].split(' ').forEach(add);
 
 // ---------- Zustand ----------
@@ -755,13 +770,29 @@ function redraw() {
   try { localStorage.setItem(KEY, JSON.stringify({ ...S, tree: clone(S.tree) })); } catch { }
   upload(); panel(); drawView();
 }
+// ---------- Schieber von Hand ----------
+const hostOf = id => [...B.map.values()].find(l => l.trays.some(q => q.ids.includes(id)))?.it;
+const placed = (ids, host) => S.items.map(i => ids.includes(i.id) ? { ...i, on: host, lvl: undefined } : i);
+const canLay = (ids, host) => !ids.includes(host) && assign({ ...S, items: placed(ids, host).filter(i => !S.out.includes(i.id) || ids.includes(i.id)) }).leaves.some(l => l.id === host && ids.every(i => l.trays.some(q => q.ids.includes(i))));
+const prune = (n, id) => { if (n.id) return n.id === id ? null : n; const a = prune(n.a, id), b = prune(n.b, id); return a && b ? { ...n, a, b } : a || b; };
+function attempt(fn) { const lost = S.out.length; commit(fn); if (S.out.length > lost) { undo(); say(t('Dafür hat es in der Schublade zu wenig Platz.', 'There is not enough room in the drawer for that.')); } }
+const layOn = (ids, host) => attempt(() => { S.items = placed(ids, host); const h = S.items.find(i => i.id === host); if (h.slide === false) h.slide = undefined; for (const id of ids) S.tree = prune(S.tree, id) || S.tree; });
+const ground = (ids, near) => attempt(() => {   // vom Schieber in ein eigenes Fach, möglichst neben `near`
+  for (const i of S.items) if (ids.includes(i.id)) { i.on = undefined; i.lvl = i.s ? 'low' : undefined; }
+  const extra = nodes(S.tree).map(n => n[0].id).filter(i => i && i[0] === 'x'), map = mapOf(assign(S).leaves, S, extra);
+  for (const id of ids) {
+    let best = null;
+    for (let k = 0; k < 16; k++) { const c = clone(S.tree), n = nodes(c).map(n => n[0]).find(n => n.id === near), a = { id: near, rot: !!(k & 1) }, b = { id, rot: !!(k & 2) }; if (!n) return; delete n.id; delete n.rot; Object.assign(n, { c: k & 4 ? 'v' : 'h' }, k & 8 ? { a, b } : { a: b, b: a }); const v = evalTree(c, map, ...inner(S), bedOf(S)); if (!v.over && (!best || v.cost < best.cost)) best = { cost: v.cost, c }; }
+    if (!best) return; S.tree = best.c;       // kein Platz daneben: solve() ordnet neu an
+  }
+});
 let msgTimer;
 function say(text) { $('msg').textContent = text; clearTimeout(msgTimer); msgTimer = setTimeout(status, 5000); }
 function status() {
   const m = [], names = ids => ids.map(nm).join(', '), by = S.items.filter(i => S.out.includes(i.id)), tall = [...B.map.values()].filter(l => l.tall).map(l => l.it), no = [...B.map.values()].filter(l => l.noSlide).map(l => l.it);
   if (by.length) m.push(t(`Kein Platz mehr für: ${names(by)}. Entferne etwas anderes oder verringere die Stückzahl.`, `No room left for: ${names(by)}. Remove something else or lower the quantity.`));
   if (tall.length) m.push(t(`Höher als die Schublade: ${names(tall)}.`, `Taller than the drawer: ${names(tall)}.`));
-  if (no.length) m.push(t(`Für einen Schieber ist hier zu wenig Höhe oder Länge: ${names(no)}.`, `Not enough height or length for a tray: ${names(no)}.`));
+  if (no.length) m.push(t(`Als Schieber geht das hier nicht, es fehlt Höhe oder Länge: ${names(no)}.`, `Not enough height or length for a tray: ${names(no)}.`));
   $('msg').textContent = m.join(' ');
 }
 
@@ -775,7 +806,7 @@ function panel() {
   document.documentElement.lang = S.lang; document.title = t('Schubladen-Konfigurator', 'Drawer organizer builder');
   for (const [id, a, b] of [['title1', 'Schubladen-', 'Drawer organizer '], ['title2', 'Konfigurator', 'builder'], ['hDrawer', 'Schublade innen (cm)', 'Drawer, inside (cm)'], ['hItems', 'Was kommt hinein?', 'What goes in?'], ['hAdd', 'Hinzufügen', 'Add items'], ['hSet', 'Einstellungen', 'Settings'],
     ['t3d', '3D', '3D'], ['tplan', 'Anordnen', 'Arrange'], ['tplates', 'Druckplatten', 'Print plates'], ['undo', 'Rückgängig', 'Undo'], ['shuffle', 'Neu mischen', 'Shuffle'], ['help', 'Anleitung', 'Guide'], ['order', 'Drucken lassen', 'Have it printed'],
-    ['hint', 'Behälter aufeinander ziehen: Plätze tauschen. Kante ziehen: Grösse ändern.', 'Drag a bin onto another to swap them. Drag an edge to resize.'], ['lParts', 'Teile', 'parts'], ['lPlates', 'Platten', 'plates'], ['lGram', 'PLA, ca.', 'PLA, approx.'],
+    ['hint', 'Behälter aufeinander ziehen: Plätze tauschen oder als Schieber darauflegen. Kante ziehen: Grösse ändern.', 'Drag a bin onto another to swap them or to make it a sliding tray. Drag an edge to resize.'], ['lParts', 'Teile', 'parts'], ['lPlates', 'Platten', 'plates'], ['lGram', 'PLA, ca.', 'PLA, approx.'],
     ['lTime', 'Druckzeit ca.', 'print time, approx.'], ['lPrice', 'Richtpreis CHF', 'estimate, CHF'], ['lSlide', 'Schieber', 'Trays'], ['lStuff', 'Inhalt zeigen', 'Show contents'], ['save', '3MF herunterladen', 'Download 3MF'], ['lLegal', ORDER ? 'Deine Eingaben bleiben in deinem Browser, bis du eine Anfrage abschickst.' : 'Deine Eingaben bleiben in deinem Browser.', ORDER ? 'Your entries stay in your browser until you send a request.' : 'Your entries stay in your browser.']]) $(id).textContent = t(a, b);
   $('lang').textContent = t('EN', 'DE'); $('lang').ariaLabel = t('Switch to English', 'Auf Deutsch wechseln'); $('find').placeholder = t('Suchen, z. B. Schere', 'Search, e.g. scissors'); $('find').ariaLabel = $('hAdd').textContent;
   $('undo').disabled = !hist.length;
@@ -786,12 +817,12 @@ function panel() {
   $('groups').innerHTML = Object.entries(GROUPS).map(([k, g]) => `<button id="g-${k}" data-g="${k}" aria-pressed="${k === grp}">${t(...g)}</button>`).join('');
   $('list').innerHTML = S.items.map(it => {
     const out = S.out.includes(it.id), top = B.onTop.has(it.id), lf = B.map.get(it.id), R = B.rects.get(it.id), on = sel === it.id;
-    const info = out ? t('passt nicht mehr hinein', 'does not fit any more') : top ? t('liegt oben im Schieber', 'sits in a sliding tray') : R ? `${r0(R.L)} × ${r0(R.B)} × ${r0(lf.h)} mm` + (lf.trays.length ? t(', mit Schieber', ', with tray') : '') : '';
+    const info = out ? t('passt nicht mehr hinein', 'does not fit any more') : top ? t(`Schieber über ${esc(nm(hostOf(it.id)))}`, `sliding tray on ${esc(nm(hostOf(it.id)))}`) : R ? `${r0(R.L)} × ${r0(R.B)} × ${r0(lf.h)} mm` + (lf.trays.length ? t(', mit Schieber', ', with tray') : '') : '';
     return `<li class="${on ? 'on' : ''} ${out ? 'bad' : ''}"><div class="row"><button class="nm" id="s-${it.id}" data-s="${it.id}" aria-expanded="${on}"><b>${esc(nm(it))}</b><small>${info}</small></button>
       <button class="st" id="m-${it.id}" data-n="-1" data-i="${it.id}" aria-label="${t('weniger', 'fewer')}">−</button><output>${it.n}</output><button class="st" id="a-${it.id}" data-n="1" data-i="${it.id}" aria-label="${t('mehr', 'more')}">+</button>
       <button class="st" id="d-${it.id}" data-del="${it.id}" aria-label="${t('entfernen', 'remove')}">×</button></div>${on ? edit(it) : ''}</li>`;
   }).join('') || `<li class="row mute">${t('Noch leer. Wähle unten etwas aus oder nimm eine Vorlage.', 'Empty. Pick something below or start from a preset.')}</li>`;
-  $('settings').innerHTML = `<div class="g2">${num('wall', t('Wandstärke (mm)', 'Wall (mm)'), S.wall, 'min="0.8" max="3" step="0.1"')}${num('tol', t('Toleranz pro Seite (mm)', 'Tolerance per side (mm)'), S.tol, 'min="0" max="1" step="0.05"')}</div>`
+  $('settings').innerHTML = `<div class="g2">${num('wall', t('Wandstärke (mm)', 'Wall (mm)'), S.wall, 'min="0.8" max="3" step="0.1"')}${num('tol', t('Toleranz pro Seite (mm)', 'Tolerance per side (mm)'), S.tol, 'min="0" max="1" step="0.05"')}</div><div class="mt">${num('clr', t('Luft in Steckfächern pro Seite (mm)', 'Clearance in slots and holes per side (mm)'), S.clr, 'min="0" max="1" step="0.05"')}</div>`
     + `<div class="mt">${sel1('eq', t('Höhe der Behälter', 'Bin height'), S.eq ? 1 : 0, [[0, t('Passend zum Inhalt (spart Filament)', 'Matched to contents (saves filament)')], [1, t('Alle gleich hoch', 'All the same')]])}</div>`
     + chk('auto', t('Kleines automatisch auf Schieber legen', 'Put small items on sliding trays'), S.auto) + chk('ribs', t('Gerippte Enden', 'Ribbed ends'), S.ribs) + chk('rest', t('Freie Restfächer mitdrucken', 'Print spare bins'), S.rest)
     + `<div class="g2 mt"><label for="cBin">${t('Farbe Behälter', 'Bin colour')}<input type="color" id="cBin" value="${S.cBin}"></label><label for="cTray">${t('Farbe Schieber', 'Tray colour')}<input type="color" id="cTray" value="${S.cTray}"></label></div>`
@@ -806,7 +837,9 @@ function edit(it) {
   return `<div class="edit">${size}<label for="e-name">${t('Bezeichnung', 'Name')}<input id="e-name" maxlength="40" value="${esc(nm(it))}"></label>
     <div class="g3">${f('w', t('Länge (mm)', 'Length (mm)'), 'min="1" max="1400" step="0.1"')}${f('d', t('Breite (mm)', 'Width (mm)'), 'min="0.5" max="900" step="0.1"')}${f('h', t('Höhe (mm)', 'Height (mm)'), 'min="1" max="400" step="0.1"')}</div>
     ${it.g === 'own' ? sel1('e-kind', t('Unterbringung', 'Storage'), it.kind, ['fit', 'slot', 'pile', 'loose'].map(k => [k, k === 'slot' ? t('Passgenau, nur mit Toleranz', 'Exact fit, tolerance only') : k === 'fit' ? t('Locker, 2 mm Luft pro Seite', 'Loose fit, 2 mm per side') : t(...KIND[k])])) : `<div class="mute">${t(...KIND[it.kind])}</div>`}
-    ${it.s ? sel1('e-lvl', t('Platz', 'Position'), it.lvl || '', [['', t('Automatisch', 'Automatic')], ['top', t('Oben auf einem Schieber', 'On a sliding tray')], ['low', t('Unten in eigenem Behälter', 'In its own bin below')]]) : ''}
+    ${sel1('e-lvl', t('Platz', 'Position'), it.on && B.onTop.has(it.id) ? 'on:' + it.on : it.lvl || '', [...(it.s ? [['', t('Automatisch', 'Automatic')], ['top', t('Oben auf einem Schieber', 'On a sliding tray')], ['low', t('Unten in eigenem Behälter', 'In its own bin below')]] : [['', t('Unten in eigenem Behälter', 'In its own bin below')]]),
+      ...S.items.filter(h => h.id !== it.id && (it.on === h.id || canLay([it.id], h.id))).map(h => ['on:' + h.id, t('Als Schieber über: ', 'As a sliding tray on: ') + nm(h)])])}
+    ${(o => o.length ? sel1('e-put', t('Als Schieber darauflegen', 'Put on top as a sliding tray'), '', [['', t('Auswählen', 'Choose')], ...o.map(i => [i.id, nm(i)])]) : '')(S.items.filter(i => i.on !== it.id && canLay([i.id], it.id)))}
     ${!fixed(it) ? sel1('e-slide', t('Schieber darüber', 'Sliding tray on top'), it.slide === undefined ? '' : it.slide ? '1' : '0', [['', t('Automatisch', 'Automatic')], ['1', t('Ja', 'Yes')], ['0', t('Nein', 'No')]]) + num('e-H', t('Mindesthöhe Behälter (mm)', 'Minimum bin height (mm)'), it.H || '', 'min="0" max="400" placeholder="auto"') : ''}</div>`;
 }
 function catalog() {
@@ -829,9 +862,10 @@ document.querySelector('aside').addEventListener('change', e => {
   const n = () => { const v = +x.value, lo = x.min === '' ? -1e9 : +x.min, hi = x.max === '' ? 1e9 : +x.max; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo; };
   if (id.startsWith('e-')) {
     const k = id.slice(2), it = S.items.find(i => i.id === sel); if (!it) return;
+    if (k === 'put') return x.value && layOn([x.value], it.id); if (k === 'lvl' && x.value.startsWith('on:')) return layOn([it.id], x.value.slice(3));
     commit(() => {
-      if (k === 'name') it.name = x.value.trim() || undefined; else if (k === 'kind') { it.kind = x.value; it.tight = x.value === 'slot'; it.dep = Math.max(4, it.h * .7); } else if (k === 'lvl') it.lvl = x.value || undefined;
-      else if (k === 'slide') it.slide = x.value === '' ? undefined : x.value === '1';
+      if (k === 'name') it.name = x.value.trim() || undefined; else if (k === 'kind') { it.kind = x.value; it.tight = x.value === 'slot'; it.dep = Math.max(4, it.h * .7); } else if (k === 'lvl') { it.lvl = x.value || undefined; it.on = undefined; }
+      else if (k === 'slide') { it.slide = x.value === '' ? undefined : x.value === '1'; if (it.slide === false) for (const i of S.items) if (i.on === it.id) i.on = undefined; }
       else { it[k] = n(); if (it.d > it.w) [it.w, it.d] = [it.d, it.w]; if (it.tight) it.dep = Math.max(4, it.h * .7); if (it.kind === 'hole') it.w = it.d = k === 'd' ? n() : it.w; }
     });
   } else commit(() => {
@@ -885,7 +919,7 @@ function demo(edge) {   // kleine Animation: Behaelter tauschen oder Kante ziehe
 const TOUR = () => [
   [['hDrawer', 'dims'], t('Schublade ausmessen', 'Measure your drawer'), t('Miss die Schublade innen: Breite, Tiefe und Höhe. Sind die Wände nicht ganz gerade, nimm das kleinste Mass.', 'Measure the inside: width, depth and height. If the walls are not quite straight, use the smallest value.')],
   [['hItems', 'presets'], t('Inhalt wählen', 'Pick the contents'), t('Starte mit einer Vorlage oder füge weiter unten einzelne Sachen hinzu. Mit + und − stellst du die Anzahl ein. Die Behälter ordnen sich von selbst an.', 'Start from a preset or add single items further down. Use + and − to set the quantity. The bins arrange themselves.')],
-  [['view'], t('Selbst umstellen', 'Rearrange it yourself'), t('Unter Anordnen siehst du die Schublade von oben und kannst alles verschieben.', 'The Arrange tab shows the drawer from above, and you can move everything.') + `</p><div class="demo"><div>${demo()}${t('Behälter auf einen anderen ziehen: Sie tauschen den Platz.', 'Drag a bin onto another: they swap places.')}</div><div>${demo(1)}${t('An einer Kante ziehen: Das Fach wird grösser oder kleiner.', 'Drag an edge: the bin grows or shrinks.')}</div></div><p>`, 'plan'],
+  [['view'], t('Selbst umstellen', 'Rearrange it yourself'), t('Unter Anordnen siehst du die Schublade von oben und kannst alles verschieben.', 'The Arrange tab shows the drawer from above, and you can move everything.') + `</p><div class="demo"><div>${demo()}${t('Behälter auf einen anderen ziehen: Sie tauschen den Platz, oder er kommt als Schieber darauf.', 'Drag a bin onto another: they swap places, or it becomes a sliding tray on top.')}</div><div>${demo(1)}${t('An einer Kante ziehen: Das Fach wird grösser oder kleiner.', 'Drag an edge: the bin grows or shrinks.')}</div></div><p>`, 'plan'],
   [[ORDER ? 'order' : 'save', 'save'], ORDER ? t('Drucken lassen oder selbst drucken', 'Have it printed or print it yourself') : t('Herunterladen und drucken', 'Download and print'), (ORDER ? t('Mit Drucken lassen geht deine Schublade ins Anfrageformular von Skuvert. ', 'Have it printed sends your drawer to the Skuvert request form. ') : '') + t('Die 3MF enthält alle Teile, schon auf Druckplatten verteilt.', 'The 3MF holds all parts, already laid out on print plates.')],
 ];
 let step = 0, back;
@@ -926,17 +960,30 @@ function plan() {
   s.innerHTML = `<rect x="-10" y="-10" width="${S.W + 20}" height="${D + 20}" rx="8" fill="#c79f6b"/><rect width="${S.W}" height="${D}" fill="#fff"/>`
     + [...B.rects].map(([id, r]) => { const l = B.map.get(id), y = D - r.y - r.h, x = r.x, c = l.it.fill ? '#c3d3e4' : S.cBin;
       return `<g class="lf" data-id="${id}"><rect x="${x + .6}" y="${y + .6}" width="${r.w - 1.2}" height="${r.h - 1.2}" rx="6" fill="${c}" stroke="${sel === id ? '#14213a' : '#0003'}" stroke-width="${sel === id ? 2.5 : .8}"/>`
-        + l.trays.map((q, k) => { const pre = l.trays.slice(0, k).reduce((a, b) => a + b.len + 1, 4), a = r.rot ? [x + 4, y + r.h - pre - q.len, r.w - 8, q.len] : [x + pre, y + 4, q.len, r.h - 8]; return `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" rx="4" fill="${S.cTray}" pointer-events="none"/>` + label(a[0] + a[2] / 2, a[1] + a[3] / 2, a[2], a[3], [q.ids.map(i => nm(S.items.find(z => z.id === i))).join(', ') || t('Kleinkram', 'Bits')], fs * .8, on(S.cTray)); }).join('')
+        + l.trays.map((q, k) => { const pre = l.trays.slice(0, k).reduce((a, b) => a + b.len + 1, 4), a = r.rot ? [x + 4, y + r.h - pre - q.len, r.w - 8, q.len] : [x + pre, y + 4, q.len, r.h - 8]; return `<g class="tr" data-tray="${q.ids.join()}"><rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" rx="4" fill="${S.cTray}" stroke="${q.ids.includes(sel) ? '#14213a' : '#0003'}" stroke-width="${q.ids.includes(sel) ? 2.5 : .8}"/>` + label(a[0] + a[2] / 2, a[1] + a[3] / 2, a[2], a[3], [q.ids.map(i => nm(S.items.find(z => z.id === i))).join(', ') || t('Kleinkram', 'Bits')], fs * .8, on(S.cTray)) + '</g>'; }).join('')
         + (() => { const u = l.trays.reduce((a, b) => a + b.len + 1, 0), lx = r.rot ? 0 : u, ly = r.rot ? u : 0; return label(x + (r.w + lx) / 2, y + (r.h - ly) / 2, r.w - lx, r.h - ly, [l.it.fill ? t('Freies Fach', 'Spare bin') : nm(l.it), `${r0(r.w)} × ${r0(r.h)}`], fs, on(c)); })() + '</g>'; }).join('')
     + B.lines.map((l, i) => l.s < 1 ? '' : `<line data-l="${i}" x1="${l.x}" x2="${l.x + (l.v ? 0 : l.len)}" y1="${D - l.y}" y2="${D - l.y - (l.v ? l.len : 0)}" stroke="#000" stroke-opacity=".001" stroke-width="9" style="cursor:${l.v ? 'ew' : 'ns'}-resize"/>`).join('')
     + `<text x="${S.W / 2}" y="${D + 25}" text-anchor="middle" fill="#55657c" style="font-size:${fs}px">${t('Vorne', 'Front')}</text>`;
 }
 let drag = null;
+// Was beim Loslassen über einem Fach möglich ist. Bei zwei Möglichkeiten teilt sich das Fach in zwei Zonen
+function zones(d, to) {
+  if (!to || to === d.id) return [];
+  const ids = d.tray || (d.id[0] === 'x' ? null : [d.id]), top = ids && to[0] !== 'x' && canLay(ids, to) && ['top', t('Als Schieber darauf', 'Sliding tray on top')];
+  return [d.tray ? ['own', t('Eigenes Fach', 'Own bin')] : ['swap', t('Tauschen', 'Swap')], top].filter(Boolean);
+}
+const half = (p, to) => { const r = B.rects.get(to); return r.w >= r.h ? +(p.x > r.x + r.w / 2) : +(S.D - p.y < r.y + r.h / 2); };
+function showZones(z, to, at) {
+  let g = $('zones'); if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'zones'; g.setAttribute('pointer-events', 'none'); } $('plan').append(g);
+  const r = to && B.rects.get(to), wide = r && r.w >= r.h, fs = Math.max(9, Math.max(S.W, S.D) / 38);
+  g.innerHTML = !r || !(z.length > 1 || z[0]?.[0] === 'own') ? '' : z.map(([, name], i) => { const n = z.length, w = wide ? r.w / n : r.w, h = wide ? r.h : r.h / n, x = r.x + (wide ? i * w : 0), y = S.D - r.y - r.h + (wide ? 0 : i * h), hot = i === at; return `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" rx="6" fill="${hot ? '#14213a' : '#fff'}" stroke="#14213a" stroke-width="1.5"/>` + label(x + w / 2, y + h / 2, w, h, w >= 60 ? wrap(name, w, fs) : [name], fs, hot ? '#fff' : '#14213a'); }).join('');
+}
+const wrap = (s, w, fs) => s.split(' ').reduce((a, x) => { const l = a.at(-1); (l + ' ' + x).length * fs * .62 < w - 10 && l ? a[a.length - 1] = l + ' ' + x : l ? a.push(x) : a[a.length - 1] = x; return a; }, ['']);
 const under = (p, not) => [...B.rects].find(([i, r]) => i !== not && p.x >= r.x && p.x < r.x + r.w && S.D - p.y >= r.y && S.D - p.y < r.y + r.h)?.[0];
 const pt = e => { const m = $('plan').getScreenCTM().inverse(); return new DOMPoint(e.clientX, e.clientY).matrixTransform(m); };
 $('plan').addEventListener('pointerdown', e => {
-  const g = e.target.closest('[data-id]'), d = (g || e.target).dataset, p = pt(e); if (!d.id && !d.l) return; $('plan').setPointerCapture(e.pointerId);
-  drag = { id: d.id, line: d.l && B.lines[d.l], p, el: g, before: JSON.stringify({ ...S, tree: clone(S.tree) }) };
+  const tr = e.target.closest('[data-tray]'), g = e.target.closest('[data-id]'), d = (g || e.target).dataset, p = pt(e); if (!d.id && !d.l) return; $('plan').setPointerCapture(e.pointerId);
+  drag = { id: d.id, line: d.l && B.lines[d.l], p, el: tr?.dataset.tray ? tr : g, tray: tr?.dataset.tray ? tr.dataset.tray.split(',') : null, before: JSON.stringify({ ...S, tree: clone(S.tree) }) };
 });
 $('plan').addEventListener('pointermove', e => {
   if (!drag) return; const p = pt(e);
@@ -944,17 +991,19 @@ $('plan').addEventListener('pointermove', e => {
     const l = drag.line; l.t.f = Math.min(1, Math.max(0, ((l.v ? p.x : S.D - p.y) - l.o) / l.s)); drag.moved = true;
     const q = evalTree(S.tree, B.map, ...inner(S), bedOf(S)); B.rects = q.rects; const keep = l.t; B.lines = q.lines; drag.line = q.lines.find(z => z.t === keep); plan();
   } else if (Math.hypot(p.x - drag.p.x, p.y - drag.p.y) > 4) {
-    if (!drag.moved) { drag.el.parentNode.append(drag.el); drag.el.classList.add('drag'); } drag.moved = true;
+    if (!drag.moved) { drag.el.parentNode.append(drag.el); if (drag.tray) $('plan').append(drag.el.parentNode); drag.el.classList.add('drag'); } drag.moved = true;
     drag.el.setAttribute('transform', `translate(${p.x - drag.p.x},${p.y - drag.p.y})`);
-    const to = under(p, drag.id); for (const g of $('plan').querySelectorAll('.lf')) g.classList.toggle('goal', g.dataset.id === to);
+    const to = under(p, drag.id); if (to !== drag.to) { drag.to = to; drag.z = zones(drag, to); } showZones(drag.z || [], to, drag.z?.length > 1 ? half(p, to) : 0); for (const g of $('plan').querySelectorAll('.lf')) g.classList.toggle('goal', g.dataset.id === to);
   }
 });
 $('plan').addEventListener('pointerup', e => {
   if (!drag) return; const g = drag, p = pt(e); drag = null;
-  if (!g.moved) { if (g.id) pick(g.id); return; }
+  if (!g.moved) { if (g.id) pick(g.tray?.[0] || g.id); return; }
   if (g.line) { hist.push(g.before); solve(); return; }
-  const to = under(p, g.id);
-  if (to) {
+  const to = under(p, g.id), z = zones(g, to), act = z[z.length > 1 ? half(p, to) : 0]?.[0];
+  if (act === 'top') return layOn(g.tray || [g.id], to);
+  if (act === 'own') return ground(g.tray, to);
+  if (act) {
     let best = null;
     for (let k = 0; k < 4; k++) { const c = clone(S.tree), ls = nodes(c).map(n => n[0]), a = ls.find(n => n.id === g.id), b = ls.find(n => n.id === to); a.id = to; b.id = g.id; a.rot = !!(k & 1); b.rot = !!(k & 2); const v = evalTree(c, B.map, ...inner(S), bedOf(S)); if (!v.over && (!best || v.cost < best.cost)) best = { cost: v.cost, c }; }
     if (best) { hist.push(g.before); S.tree = best.c; solve(); return; }

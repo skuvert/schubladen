@@ -39,7 +39,8 @@ const [part, of] = (process.env.PART || '0/1').split('/').map(Number);   // z. B
 }
 { // Geteiltes Tablet-Fach: zwei Verbinder, die spielfrei genug sitzen, nichts durchdringen und den Inhalt nicht berühren
   const inside = (m, x, y, z) => { // Punkt im Körper? Strahl nach oben, Umläufe zählen
-    let w = 0; for (let i = 0; i < m.f.length; i += 3) { const [a, b, c] = [0, 1, 2].map(k => m.v.slice(m.f[i + k] * 3, m.f[i + k] * 3 + 3)), d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(d) < 1e-9) continue;
+    m.t ??= Array.from({ length: m.f.length / 3 }, (_, i) => { const [a, b, c] = [0, 1, 2].map(k => m.v.slice(m.f[i * 3 + k] * 3, m.f[i * 3 + k] * 3 + 3)); return { a, b, c, d: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), x0: Math.min(a[0], b[0], c[0]), x1: Math.max(a[0], b[0], c[0]), y0: Math.min(a[1], b[1], c[1]), y1: Math.max(a[1], b[1], c[1]) }; }).filter(t => Math.abs(t.d) >= 1e-9);
+    let w = 0; for (const { a, b, c, d, x0, x1, y0, y1 } of m.t) { if (x < x0 || x > x1 || y < y0 || y > y1) continue;
       const u = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / d, v = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / d; if (u >= 0 && v >= 0 && u + v <= 1 && a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]) > z) w += Math.sign(d); } return w > 0; };
   for (const [printer, W, D] of [['a1', 400, 300], ['mini', 400, 300], ['mini', 300, 420]]) {
     const S = { ...C.DEFAULTS, printer, W, D, items: [{ ...C.CAT.tablet, id: 'i1' }] }; Object.assign(S, C.layout(S)); const b = C.build(S), clips = b.parts.filter(p => p.clip && p.id === 'i1'), bins = b.parts.filter(p => p.piece && p.id === 'i1');
@@ -59,13 +60,24 @@ const [part, of] = (process.env.PART || '0/1').split('/').map(Number);   // z. B
     }
   }
 }
+{ // Selbst bestimmte Schieber: Post-its über dem Brillen-Etui. Fach wächst mit, Schieber hat 0.2 mm Luft pro Seite und kann sich verschieben
+  for (const [host, tops] of [['brille', ['postit']], ['meter', ['postit', 'aaa']], ['kabel', ['karten']], ['stifte', ['handy']]]) {
+    const S = { ...C.DEFAULTS, auto: false, items: [host, ...tops].map((k, i) => ({ ...C.CAT[k], id: 'i' + i, on: i ? 'i0' : undefined })) }; Object.assign(S, C.layout(S)); const b = C.build(S), bin = b.parts.find(p => p.id === 'i0' && !p.tray), tr = b.parts.filter(p => p.tray);
+    assert.deepEqual(S.out, []); assert.deepEqual(tr.flatMap(p => p.tray).sort(), tops.map((_, i) => 'i' + (i + 1)), host + ': Schieber fehlt');
+    for (const p of tr) { check(p.mesh, host + ' Schieber'); assert.ok(Math.abs(bin.mesh.dims[1] - 2 * S.wall - p.mesh.dims[1] - .4) < 1e-6, host + ': Luft der Schieber'); assert.ok(Math.hypot(...p.slide) > 15, host + ': kein Weg zum Schieben'); }
+  }
+  const usb = C.CAT.usb, S = { ...C.DEFAULTS, auto: false, items: [{ ...usb, id: 'i0' }] }; Object.assign(S, C.layout(S)); const q = C.build(S).parts.find(p => p.id === 'i0').mesh.pockets[0]; assert.ok(Math.abs(q.x1 - q.x0 - 12.6) < 1e-6 && Math.abs(q.y1 - q.y0 - 5.1) < 1e-6, 'USB-Schlitz');
+}
 let runs = 0, worst = 0;
 for (let t = part; t < 180; t += of) {
   const rnd = C.rng(t + 100);
   const pick = a => a[a.length * rnd() | 0], S = { ...C.DEFAULTS, W: 220 + rnd() * 500 | 0, D: 200 + rnd() * 350 | 0, H: 40 + rnd() * 120 | 0, wall: pick([.8, 1.2, 1.2, 2]), ribs: rnd() < .8, eq: rnd() < .3, printer: pick(Object.keys(C.PRINTERS)), seed: t + 1 };
   S.items = [...Array(1 + rnd() * 12 | 0)].map((_, i) => { const c = pick(C.CATALOG); return { ...c, id: 'i' + i, n: 1 + rnd() * c.n * 1.5 | 0, slide: rnd() < .1 ? true : undefined, ...(c.g === 'own' && rnd() < .5 ? { kind: 'slot', tight: true, dep: 14 } : {}) }; });
+  for (const i of S.items) if (rnd() < .25) i.on = pick(S.items).id;
   const t0 = performance.now(), r = C.layout(S); worst = Math.max(worst, performance.now() - t0); S.tree = r.tree; S.out = r.out;
   const b = C.build(S), rs = [...b.rects.values()], tag = `Lauf ${t}`;
+  for (const i of S.items) if (!S.out.includes(i.id)) assert.ok(b.parts.some(p => p.tray ? p.tray.includes(i.id) : p.id === i.id), `${tag}: ${i.de} fehlt`);
+  for (const q of b.stuff) if (q.slide) assert.ok(q.z + Math.max(...q.mesh.v.filter((_, i) => i % 3 === 2)) <= S.H, tag + ': Inhalt des Schiebers stösst an');
   let area = 0; for (const q of rs) { area += q.w * q.h; assert.ok(q.x > -.01 && q.y > -.01 && q.x + q.w < S.W + .01 && q.y + q.h < S.D + .01, tag + ': ragt hinaus'); }
   assert.ok(Math.abs(area - S.W * S.D) < 1, tag + ': Lücken');
   for (const p of b.parts) { check(p.mesh, `${tag} ${p.id} ${JSON.stringify(b.map.get(p.id).it.kind)} ${p.mesh.dims.map(x => x.toFixed(1))}`); assert.ok(p.z + p.mesh.dims[2] <= S.H, tag + ': zu hoch'); }
