@@ -2,8 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Schubladen-Konfigurator</title>
-<meta name="description" content="Kostenloser Konfigurator für Schubladen-Organizer aus dem 3D-Drucker: Schubladenmass eingeben, Gegenstände wählen, fertige 3MF herunterladen. Ohne Stützen druckbar, mit Schiebe-Einsätzen.">
+<title>Schubladenorganizer Generator</title>
+<meta name="description" content="Kostenloser Generator für Schubladenorganizer aus dem 3D-Drucker: Schubladenmass eingeben, Gegenstände wählen, fertige 3MF herunterladen. Ohne Stützen druckbar, mit Schiebe-Einsätzen.">
 <!-- Alles rechnet im Browser. Ausser den Schriften und der Preisdatei von skuvert.ch wird nichts geladen und nichts verschickt. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="canonical" href="https://www.skuvert.ch/schubladen/">
@@ -803,8 +803,8 @@ const chk = (id, label, v) => `<label class="ck"><input type="checkbox" id="${id
 const KIND = { fit: ['Eigenes Fach pro Stück', 'One pocket each'], pile: ['Gestapelt', 'Stacked'], loose: ['Lose, Anzahl Fächer', 'Loose, number of pockets'], bulk: ['Mehrere pro Fach', 'Several per pocket'], slot: ['Steckschlitze', 'Slots'], hole: ['Runde Löcher', 'Round holes'] };
 function panel() {
   const focus = document.activeElement?.id;
-  document.documentElement.lang = S.lang; document.title = t('Schubladen-Konfigurator', 'Drawer organizer builder');
-  for (const [id, a, b] of [['title1', 'Schubladen-', 'Drawer organizer '], ['title2', 'Konfigurator', 'builder'], ['hDrawer', 'Schublade innen (cm)', 'Drawer, inside (cm)'], ['hItems', 'Was kommt hinein?', 'What goes in?'], ['hAdd', 'Hinzufügen', 'Add items'], ['hSet', 'Einstellungen', 'Settings'],
+  document.documentElement.lang = S.lang; document.title = t('Schubladenorganizer Generator', 'Drawer organizer generator');
+  for (const [id, a, b] of [['title1', 'Schubladen ', 'Drawer organizer '], ['title2', 'Generator', 'generator'], ['hDrawer', 'Schublade innen (cm)', 'Drawer, inside (cm)'], ['hItems', 'Was kommt hinein?', 'What goes in?'], ['hAdd', 'Hinzufügen', 'Add items'], ['hSet', 'Einstellungen', 'Settings'],
     ['t3d', '3D', '3D'], ['tplan', 'Anordnen', 'Arrange'], ['tplates', 'Druckplatten', 'Print plates'], ['undo', 'Rückgängig', 'Undo'], ['shuffle', 'Neu mischen', 'Shuffle'], ['help', 'Anleitung', 'Guide'], ['order', 'Drucken lassen', 'Have it printed'],
     ['hint', 'Behälter aufeinander ziehen: Plätze tauschen oder als Schieber darauflegen. Kante ziehen: Grösse ändern.', 'Drag a bin onto another to swap them or to make it a sliding tray. Drag an edge to resize.'], ['lParts', 'Teile', 'parts'], ['lPlates', 'Platten', 'plates'], ['lGram', 'PLA, ca.', 'PLA, approx.'],
     ['lTime', 'Druckzeit ca.', 'print time, approx.'], ['lPrice', 'Richtpreis CHF', 'estimate, CHF'], ['lSlide', 'Schieber', 'Trays'], ['lStuff', 'Inhalt zeigen', 'Show contents'], ['save', '3MF herunterladen', 'Download 3MF'], ['lLegal', ORDER ? 'Deine Eingaben bleiben in deinem Browser, bis du eine Anfrage abschickst.' : 'Deine Eingaben bleiben in deinem Browser.', ORDER ? 'Your entries stay in your browser until you send a request.' : 'Your entries stay in your browser.']]) $(id).textContent = t(a, b);
@@ -899,8 +899,8 @@ $('order').onclick = async () => {
     const cm = [S.W, S.D, S.H].map(v => v / 10).join(' × '), blob = await to3mf(P, S, nameOf, document.title);
     const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
     sessionStorage.setItem('skv-generator', JSON.stringify({
-      name: `Schubladen-Organizer ${cm} cm`, file: `schublade-${r0(S.W)}x${r0(S.D)}x${r0(S.H)}.3mf`, data, ...EST,
-      description: `Einteilung aus dem Schubladen-Konfigurator, Schublade innen ${cm} cm.\n${$('nParts').textContent} Teile, ca. ${$('nGram').textContent} PLA.\nInhalt: ${S.items.filter(i => !S.out.includes(i.id)).map(i => `${i.n} × ${i.name || i.de}`).join(', ')}`,
+      name: `Schubladenorganizer ${cm} cm`, file: `schublade-${r0(S.W)}x${r0(S.D)}x${r0(S.H)}.3mf`, data, ...EST,
+      description: `Einteilung aus dem Schubladenorganizer Generator, Schublade innen ${cm} cm.\n${$('nParts').textContent} Teile, ca. ${$('nGram').textContent} PLA.\nInhalt: ${S.items.filter(i => !S.out.includes(i.id)).map(i => `${i.n} × ${i.name || i.de}`).join(', ')}`,
     }));
     location.href = '../#anfrage';
   } catch { say(t('Das hat nicht geklappt. Lade die 3MF herunter und häng sie auf skuvert.ch an deine Anfrage an.', 'That did not work. Download the 3MF and attach it to your request on skuvert.ch.')); }

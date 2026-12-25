@@ -1,4 +1,4 @@
-# Schubladen-Konfigurator
+# Schubladenorganizer Generator
 
 Schubladenmass eingeben, Gegenstände wählen, passende Behälter als 3MF herunterladen: https://www.skuvert.ch/schubladen/
 
